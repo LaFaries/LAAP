@@ -861,11 +861,8 @@
       localStorage.setItem('laapSubscriptionID',id);
       localStorage.setItem('laap_tier',record.tier);
       localStorage.setItem('laapUnlocked','true');
-      const params=new URLSearchParams({sub:id});
-      const draft=sessionStorage.getItem('laap_console_draft');
-      if(draft&&expectedTier==='Builder')params.set('draft',draft);
-      report('success',record.tier+' subscription verified. Opening your wizard…');
-      window.location.assign('https://scintillating-fairy.netlify.app/#'+params);
+      report('success',record.tier+' subscription verified. Confirm your email to begin.');
+      window.location.assign('/member/');
     }catch{
       const el=report('error','PayPal approval received. Setup is pending. Do not pay again. Retry setup or contact support.');
       if(id){
