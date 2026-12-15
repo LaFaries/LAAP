@@ -2,8 +2,7 @@
 # LAAP System — Netlify Redirects
 # ============================================================
 
-# --- PROTECT FUNCTIONS — must be first ---
-/.netlify/functions/*  /.netlify/functions/:splat  200
+# Netlify handles function endpoints directly.
 
 # --- ROOT ---
 /              /welcome-page/index.html   200
