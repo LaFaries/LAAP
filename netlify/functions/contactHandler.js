@@ -1,5 +1,9 @@
-exports.handler = async (event) => {
-
+exports.handler=async event=>{
+ const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'https://scintillating-fairy.netlify.app','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'};
+ if(event.httpMethod==='OPTIONS')return {statusCode:204,headers,body:''};
+ try{return {...await handle(event),headers}}catch{return {statusCode:502,headers,body:'{"success":false}'}}
+};
+async function handle(event){
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
@@ -42,6 +46,25 @@ exports.handler = async (event) => {
     };
   }
 
+  if(!data||typeof data!=='object')return {statusCode:400,body:'{}'};
+  const paid=!!data.paypalOrderId;
+  let tier,started;
+  if(paid){
+    try{
+      const result=await require('./verify-subscription').lookup(data.paypalOrderId);
+      if(!result.verified)return {statusCode:409,body:JSON.stringify({success:false,status:result.status})};
+      tier=result.tier;
+      if(data.expectedTier && tier!==data.expectedTier)return {statusCode:409,body:'{}'};
+      const person=result.sub.subscriber||{};
+      data.email=person.email_address;
+      data.fullName=[person.name?.given_name,person.name?.surname].filter(Boolean).join(' ')||data.email;
+      if(!data.email)return {statusCode:422,body:'{}'};
+      data.plan='LAAP '+tier;
+      started=result.sub.start_time||result.sub.create_time;
+    }catch{return {statusCode:503,body:'{}'}}
+  }else if(data.wizardComplete||/^(?:LAAP |Builder|Growth|Elite|full)/i.test(data.plan||data.tier||'')){
+    return {statusCode:400,body:'{}'};
+  }
   const fullName  = data.fullName  || data.name  || "Unknown";
   const email     = data.email                   || null;
   const phone     = data.phone                   || "";
@@ -50,9 +73,9 @@ exports.handler = async (event) => {
   const orgType   = data.type                    || "General";
   const plan      = data.plan     || data.tier   || "Free Preview";
   const paypalId  = data.paypalOrderId           || "";
-  const startDate = new Date().toISOString().split("T")[0];
+  const startDate = (started||new Date().toISOString()).split("T")[0];
 
-  console.log("contactHandler received:", { fullName, email, plan, paypalId });
+
 
   const properties = {
     "Name": {
@@ -71,7 +94,7 @@ exports.handler = async (event) => {
       date: { start: startDate }
     },
     "Status": {
-      select: { name: "Active" }
+      select: { name: paid ? "Active" : "Inquiry" }
     }
   };
 
@@ -95,73 +118,27 @@ exports.handler = async (event) => {
     };
   }
 
-  let notionResponse;
-  try {
-    notionResponse = await fetch("https://api.notion.com/v1/pages", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Notion-Version": "2022-06-28",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        parent: { database_id: dbId },
-        properties: properties
-      })
+
+  async function notion(path,body,method='POST'){
+    const response=await fetch('https://api.notion.com/v1/'+path,{
+      method,headers:{Authorization:'Bearer '+token,'Notion-Version':'2022-06-28','Content-Type':'application/json'},
+      body:JSON.stringify(body),signal:AbortSignal.timeout(6500)
     });
-  } catch (networkErr) {
-    console.error("Network error reaching Notion:", networkErr.message);
-    return {
-      statusCode: 502,
-      body: JSON.stringify({
-        error: "Could not reach Notion API",
-        detail: networkErr.message
-      })
-    };
+    if(!response.ok)throw Error('Record save failed');
+    return response.json();
   }
-
-  let notionData;
-  try {
-    notionData = await notionResponse.json();
-  } catch {
-    return {
-      statusCode: 502,
-      body: JSON.stringify({ error: "Could not parse Notion response" })
-    };
-  }
-
-  if (!notionResponse.ok) {
-    console.error("Notion API error:", notionData);
-
-    let helpfulMessage = notionData.message || "Notion API error";
-
-    if (notionResponse.status === 401) {
-      helpfulMessage = "Invalid NOTION_TOKEN — make sure it starts with 'secret_' with no extra spaces";
-    } else if (notionResponse.status === 404) {
-      helpfulMessage = "Database not found — check NOTION_DATABASE_ID and make sure your integration is connected to the database in Notion";
-    } else if (notionResponse.status === 400) {
-      helpfulMessage = `Column name mismatch — check your Notion database columns: ${notionData.message}`;
+  let existing;
+  if(paid){
+    const found=await notion('databases/'+dbId+'/query',{filter:{property:'PayPal Order ID',rich_text:{equals:paypalId}},page_size:2});
+    if(!Array.isArray(found.results)||found.results.length>1)throw Error('Check records');
+    existing=found.results[0]?.id;
+    if(existing){
+      delete properties['Start Date'];
+      if(!role)delete properties.Role;
+      if(!data.type)delete properties.Type;
     }
-
-    return {
-      statusCode: notionResponse.status,
-      body: JSON.stringify({
-        error: helpfulMessage,
-        notionCode: notionData.code,
-        notionMessage: notionData.message
-      })
-    };
   }
-
-  console.log("Notion page created:", notionData.id);
-
-  return {
-    statusCode: 200,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      success: true,
-      notionPageId: notionData.id,
-      message: "Subscriber saved to Notion successfully"
-    })
-  };
-};
+  const saved=existing?await notion('pages/'+existing,{properties},'PATCH'):await notion('pages',{parent:{database_id:dbId},properties});
+  if(!saved.id)throw Error('No confirmation');
+  return {statusCode:200,body:JSON.stringify({success:true,tier,notionPageId:saved.id})};
+}
