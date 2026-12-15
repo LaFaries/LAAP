@@ -826,7 +826,7 @@
   <p>
     &copy; 2026 LaFaries Mortimer LLC · Administrative &amp; IT Services · Miami, FL<br>
     Payments processed securely by PayPal. By subscribing you agree to our
-    <a href="https://lafariesmortimerllc.com/services">Terms of Service</a>.
+    <a href="https://lafariesmortimerllc.com/terms">Terms of Service</a>.
   </p>
 </footer>
 
@@ -837,33 +837,47 @@
     el.textContent = msg;
   }
 
+
+  async function activate(data,expectedTier,report) {
+    const id=data.subscriptionID;
+    report('loading','Checking your subscription and saving your account…');
+    document.querySelectorAll('[id^="paypal-"],#paypal-button-container').forEach(el=>el.hidden=true);
+    try {
+      if(!id)throw Error();
+      const response=await fetch('/.netlify/functions/contactHandler',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({paypalOrderId:id,expectedTier}),signal:AbortSignal.timeout(25000)
+      });
+      const record=await response.json();
+      if(!response.ok||!record.success||!record.notionPageId||record.tier!==expectedTier)throw Error();
+      localStorage.setItem('laapSubscriptionID',id);
+      localStorage.setItem('laap_tier',record.tier);
+      localStorage.setItem('laapUnlocked','true');
+      const params=new URLSearchParams({sub:id});
+      const draft=sessionStorage.getItem('laap_console_draft');
+      if(draft&&expectedTier==='Builder')params.set('draft',draft);
+      report('success',record.tier+' subscription verified. Opening your wizard…');
+      window.location.assign('https://scintillating-fairy.netlify.app/#'+params);
+    }catch{
+      const el=report('error','PayPal approval received. Setup is pending. Do not pay again. Retry setup or contact support.');
+      if(id){
+        const retry=document.createElement('button');
+        retry.textContent='Retry setup';
+        retry.onclick=()=>{retry.disabled=true;activate(data,expectedTier,report)};
+        el.append(' ',retry);
+      }
+    }
+  }
   function initButton(containerId, planId, statusId, tier) {
     paypal.Buttons({
       style: { shape: 'pill', color: 'gold', layout: 'vertical', label: 'subscribe' },
       createSubscription: function(data, actions) {
         return actions.subscription.create({ plan_id: planId });
       },
-      onApprove: async function(data) {
-        showStatus(statusId, 'loading', 'Processing your payment — please wait…');
-        localStorage.setItem('laap_tier', tier);
-        localStorage.setItem('laapUnlocked', 'true');
-        localStorage.setItem('laapSubscriptionID', data.subscriptionID);
-        try {
-          await fetch('/.netlify/functions/contactHandler', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              name: 'LAAP Subscriber', email: '',
-              plan: 'LAAP ' + tier, tier: tier.toLowerCase(),
-              paypalOrderId: data.subscriptionID
-            })
-          });
-        } catch(e) {}
-        showStatus(statusId, 'success', '✓ Payment confirmed! Setting up your account…');
-        setTimeout(() => {
-          window.location.href = 'https://scintillating-fairy.netlify.app/wizard/?sub=' + data.subscriptionID;
-        }, 2500);
-      },
+      onApprove: data=>activate(data,tier,(kind,msg)=>{
+        showStatus(statusId,kind,msg);
+        return document.getElementById(statusId);
+      }),
       onError: function() { showStatus(statusId, 'error', 'Something went wrong. Please try again.'); },
       onCancel: function() { document.getElementById(statusId).className = 'status'; }
     }).render('#' + containerId);
