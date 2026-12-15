@@ -293,22 +293,18 @@ function showFree(message) {
   builderBtn.onclick = () => modal.classList.add("open");
 }
 
-function showFull(verifiedSubId) {
-  tierBadge.textContent = "Full LAAP Active";
+function showFull(verifiedSubId,plan) {
+  tierBadge.textContent = plan+" Active";
   tierBadge.style.color = "#4caf7d";
   tierBadge.style.borderColor = "rgba(76,175,125,.3)";
   tierBadge.style.background  = "rgba(76,175,125,.08)";
   notice.innerHTML =
-    "<strong>✓ Full LAAP Active:</strong> All modules unlocked. Welcome back!";
+    "<strong>✓ LAAP Active:</strong> Your subscription has been verified. Welcome back!";
   builderBtn.onclick = () => {
-    const draft = localStorage.getItem("laap_console_draft") || "";
-    let url = `https://scintillating-fairy.netlify.app/wizard/?sub=${verifiedSubId}`;
-    if (draft) {
-      try {
-        url += `&draft=${btoa(encodeURIComponent(draft))}`;
-      } catch (e) {}
-    }
-    window.location.href = url;
+    const params=new URLSearchParams({sub:verifiedSubId});
+    const draft=sessionStorage.getItem('laap_console_draft');
+    if(draft)params.set('draft',draft);
+    window.location.assign('https://scintillating-fairy.netlify.app/#'+params);
   };
 }
 
@@ -326,8 +322,10 @@ async function verifyAndActivate() {
     });
     const data = await res.json();
 
-    if (data.verified) {
-      showFull(subId);
+    if (!res.ok) throw Error('Verification unavailable');
+    if (data.verified && ['Builder','Growth','Elite'].includes(data.tier)) {
+      localStorage.setItem("laap_tier",data.tier);
+      showFull(subId,data.tier);
     } else {
       /* Verification failed → clear stale/forged unlock and downgrade */
       localStorage.removeItem("laap_tier");
@@ -348,7 +346,7 @@ async function verifyAndActivate() {
   }
 }
 
-if (tier === "full" && subId) {
+if (subId) {
   verifyAndActivate();
 } else if (tier === "setup") {
   tierBadge.textContent = "Setup Tier";
