@@ -177,6 +177,7 @@ footer{
 </style>
 </head>
 <body>
+  <a class="btn btn--primary" href="/member/">Open member workspace</a>
 
 <header>
   <div class="brand">
@@ -301,10 +302,7 @@ function showFull(verifiedSubId,plan) {
   notice.innerHTML =
     "<strong>✓ LAAP Active:</strong> Your subscription has been verified. Welcome back!";
   builderBtn.onclick = () => {
-    const params=new URLSearchParams({sub:verifiedSubId});
-    const draft=sessionStorage.getItem('laap_console_draft');
-    if(draft)params.set('draft',draft);
-    window.location.assign('https://scintillating-fairy.netlify.app/#'+params);
+    window.location.assign('/member/');
   };
 }
 
