@@ -166,7 +166,7 @@ function setStatus(kind, html) {
 }
 
 btn.addEventListener("click", async () => {
-  const subId = input.value.trim();
+  const subId = input.value.trim().toUpperCase();
 
   if (!subId) {
     setStatus("err", "Please enter your PayPal Subscription ID.");
@@ -192,9 +192,10 @@ btn.addEventListener("click", async () => {
     });
     const data = await res.json();
 
-    if (data.verified) {
+    if (!res.ok) throw Error('Verification unavailable');
+    if (data.verified && ['Builder','Growth','Elite'].includes(data.tier)) {
       /* Rebuild the unlock on this device */
-      localStorage.setItem("laap_tier", "full");
+      localStorage.setItem("laap_tier", data.tier);
       localStorage.setItem("laapUnlocked", "true");
       localStorage.setItem("laapSubscriptionID", subId);
 
