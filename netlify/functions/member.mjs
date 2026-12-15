@@ -62,14 +62,20 @@ export default async function handler(req,context){
  const tier=sub.tier,name=sub.sub.subscriber.name?.given_name||'there',prefix='members/'+uid+'/';
  const state=await get(prefix+'state')||{fields:{},done:[],tasks:[],track:'New business'};
  const files=async()=> (await store.list({prefix:prefix+'files/'})).blobs.map(x=>x.key.slice((prefix+'files/').length));
- const summary=async()=>put('summary/'+uid,{name,tier,track:state.track,completed:state.done.length,updated:new Date().toISOString(),support:state.support||'',agents:await get(prefix+'activity')||{}});
+ const summary=async()=>{
+ const f=state.fields;
+ const ids=["businessConcept", "primaryAudience", "coreServices", "missionStatement", "brandValues", "preferredName", "altName1", "altName2", "domainIdeas", "entityType", "memberCount", "registeredAgent", "neededDocs", "missingDocs", "sunbizSearchDone", "conflicts", "finalNameChoice", "structureRationale", "ownershipSplit", "managementModel", "filingAddress", "mailingAddress", "officerMembers", "responsibleParty", "responsiblePartyId", "businessStartDate", "einNotes", "countyCity", "salesTax", "taxNotes", "bankPlan", "paymentTools", "bookkeeping", "licensesNeeded", "insurance", "complianceNotes", "emailDomain", "websitePlan", "crmPlan", "milestones", "first90Days", "supportCadence"];
+ const answered=ids.filter(id=>typeof f[id]==='string'&&f[id].trim()&&f[id].trim()!=='Select…').length;
+ const activity={answered,blank:ids.length-answered,files:(await files()).length};
+ return put('summary/'+uid,{name,tier,track:state.track,completed:new Set(state.done.filter(i=>Number.isInteger(i)&&i>=0&&i<10)).size,activity,updated:new Date().toISOString(),support:state.support||'',agents:await get(prefix+'activity')||{}});
+ };
  if(a==='save'){
  if(!b.state||JSON.stringify(b.state).length>75000||!Array.isArray(b.state.tasks)||!Array.isArray(b.state.done)||!b.state.fields)return deny();
  Object.assign(state,{fields:b.state.fields,track:b.state.track,done:b.state.done,tasks:b.state.tasks,support:String(b.state.support||'').slice(0,1000)});
  await put(prefix+'state',state);
  }
  if(a==='chat'){
- const agent=b.agent;
+ const agent=b.agent;if(typeof b.question!=='string'||!b.question.trim())return deny();
  if(!Object.keys(roles).slice(0,{Builder:0,Growth:4,Elite:6}[tier]??0).includes(agent))return deny();
  if(!env.OPENAI_API_KEY||!env.LAAP_MODEL)return reply({error:'AI conversations are awaiting configuration.'},503);
  const usage=prefix+'usage/'+new Date().toISOString().slice(0,10),n=await get(usage)||0;
@@ -99,3 +105,4 @@ export default async function handler(req,context){
  return reply({name,tier,state,files:await files(),welcome},200,headers);
  }catch{return reply({error:'Request could not be confirmed. Please retry or contact support.'},503)}
 }
+
