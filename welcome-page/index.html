@@ -585,7 +585,15 @@
       .agent-grid-2, .agent-grid-3 { grid-template-columns: 1fr; }
       .plan-card { scroll-margin-top: 76px; }
     }
-  </style>
+  #pricing{scroll-margin-top:88px}
+#pricing.personal .plan-badge,#pricing.personal .hero-actions,#pricing.focused .plan-card:not(.recommended-plan){display:none}
+#pricing.focused .pricing-grid{grid-template-columns:minmax(0,1fr);max-width:520px}
+#pricing.personal .plan-card{transform:none}
+#pricing.personal .recommended-plan{border:2px solid #e4c26c;box-shadow:0 0 40px #dfb74433;background:#0a0d14}
+#pricing.personal .recommended-plan .plan-name{font-size:clamp(32px,5vw,44px)}
+#comparePlans{display:block;margin:28px auto;color:#efcf83;background:transparent;border:1px solid #bb984e;padding:14px 22px;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600}
+@media(max-width:520px){#pricing.personal .plan-card{padding:30px 18px}}
+</style>
 </head>
 <body>
 
@@ -883,29 +891,52 @@
     }).render('#' + containerId);
   }
 
-  window.addEventListener('load', function() {
-    const recommendation = new URLSearchParams(window.location.search).get('recommend');
-    const recommendedCard = recommendation && document.querySelector('[data-plan="' + recommendation + '"]');
-    if (recommendedCard) {
-      const pricingSection = document.getElementById('pricing');
-      const pricingGrid = recommendedCard.parentElement;
-      const pricingTitle = pricingSection.querySelector('.section-title');
-      const pricingDescription = pricingSection.querySelector('.section-sub');
-      recommendedCard.classList.add('recommended-plan');
-      pricingTitle.textContent = 'Your recommended LAAP plan';
-      pricingDescription.textContent = 'Based on your assessment, this plan matches your current support needs and is highlighted below.';
-      const flag = document.createElement('div');
-      flag.className = 'recommendation-flag';
-      flag.textContent = 'Your assessment recommendation';
-      recommendedCard.insertBefore(flag, recommendedCard.firstChild);
-      requestAnimationFrame(function() {
-        recommendedCard.scrollIntoView({ block: 'start' });
-      });
+  (function setupPlans(){
+    const buttons={
+      builder:()=>initButton('paypal-builder', 'P-8FP51663WY2299235NGGRYOQ', 'status-builder', 'Builder'),
+      growth:()=>initButton('paypal-growth',  'P-8LY060363C748960GNGZOIUQ', 'status-growth',  'Growth'),
+      elite:()=>initButton('paypal-elite',   'P-4HY83171XK551225MNGZOLBA', 'status-elite',   'Elite')
+    };
+    const key=new URLSearchParams(location.search).get('recommend');
+    const section=document.getElementById('pricing');
+    const grid=section.querySelector('.pricing-grid');
+    const chosen=Object.hasOwn(buttons,key)?document.getElementById('plan-'+key):null;
+    const rendered=new Set();
+    function mount(plan){
+      if(rendered.has(plan))return;
+      if(!window.paypal){showStatus('status-'+plan,'error','Checkout unavailable. Refresh or contact support.');return}
+      rendered.add(plan);
+      buttons[plan]();
     }
-    initButton('paypal-builder', 'P-8FP51663WY2299235NGGRYOQ', 'status-builder', 'Builder');
-    initButton('paypal-growth',  'P-8LY060363C748960GNGZOIUQ', 'status-growth',  'Growth');
-    initButton('paypal-elite',   'P-4HY83171XK551225MNGZOLBA', 'status-elite',   'Elite');
-  });
+    const all=()=>Object.keys(buttons).forEach(mount);
+    if(!chosen){all();return}
+    section.classList.add('personal','focused');
+    section.querySelector('.section-label').textContent='Your assessment';
+    section.querySelector('.section-title').textContent='Your recommended plan';
+    section.querySelector('.section-sub').textContent='Review your monthly price and benefits before continuing to PayPal.';
+    grid.querySelectorAll('.featured').forEach(card=>card.classList.remove('featured'));
+    chosen.classList.add('recommended-plan');
+    const flag=document.createElement('div');
+    flag.className='recommendation-flag';
+    flag.textContent='Recommended for you';
+    chosen.prepend(flag);
+    const toggle=document.createElement('button');
+    toggle.id='comparePlans';
+    toggle.type='button';
+    toggle.textContent='Compare all three plans';
+    toggle.setAttribute('aria-expanded','false');
+    grid.after(toggle);
+    toggle.onclick=()=>{
+      const focused=section.classList.toggle('focused');
+      toggle.setAttribute('aria-expanded',String(!focused));
+      toggle.textContent=focused?'Compare all three plans':'Show only my recommendation';
+      section.querySelector('.section-title').textContent=focused?'Your recommended plan':'Compare all three plans';
+      if(!focused)all();
+      (focused?chosen:section).scrollIntoView({block:'start'});
+    };
+    mount(key);
+    requestAnimationFrame(()=>chosen.scrollIntoView({block:'start'}));
+  })();
 </script>
 </body>
 </html>
