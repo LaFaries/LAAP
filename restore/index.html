@@ -201,9 +201,9 @@ btn.addEventListener("click", async () => {
 
       setStatus(
         "ok",
-        "<strong>✓ Access restored!</strong> Your subscription is active. Taking you to your Console…"
+        "<strong>Subscription found</strong> Your subscription is active. Verify your email to continue…"
       );
-      setTimeout(() => { window.location.href = "/console/"; }, 1600);
+      setTimeout(() => { window.location.href = "/member/"; }, 1600);
     } else {
       setStatus(
         "err",
