@@ -47,7 +47,14 @@
     .help{margin-top:26px;text-align:center;color:var(--muted);font-size:12px}.help a{color:var(--gold2)}
     @media(max-width:520px){.shell{width:min(100% - 20px,720px)}.top{margin-bottom:28px}.card{border-radius:18px}.privacy{display:none}}
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-  </style>
+  .card:has(.result.show){border-color:#d8b457;box-shadow:0 0 36px #c99e392d;background:#0b0d13}
+#price{color:var(--gold2);font-size:24px;margin-bottom:12px;font-weight:700}
+#team{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;margin:18px 0}
+#team span{display:grid;justify-items:center;font-size:13px}
+#team img{width:54px;height:54px;border-radius:50%;object-fit:cover;border:1px solid #cdac59;margin-bottom:5px}
+#result .actions{display:grid;gap:14px}#result .primary{white-space:normal}#compare{color:var(--gold2);font-weight:600}
+#resultWhy{text-align:left}#result{scroll-margin-top:32px}
+</style>
 </head>
 <body>
   <main class="shell">
@@ -80,11 +87,11 @@
       <div class="result" id="result">
         <div class="status" id="status"></div>
         <h2 id="resultTitle"></h2>
-        <p class="result-copy" id="resultCopy"></p>
+        <div id="price"></div><p class="result-copy" id="resultCopy"></p>
         <ul class="why" id="resultWhy"></ul>
-        <div class="actions">
+        <div id="team"></div><div class="actions">
           <a class="btn primary" id="planButton" href="/">See My Recommended Plan</a>
-          <a class="btn secondary" href="https://lafariesmortimerllc.com/contact">Request Personal Guidance</a>
+          <a id="compare" href="/welcome-page/index.html#pricing">Compare all three plans</a>
         </div>
         <button class="restart" id="restartButton" type="button">Retake the assessment</button>
       </div>
@@ -120,33 +127,53 @@
       title.focus?.();
     }
     function choose(value){answers[index]=value;if(index<questions.length-1){index++;render()}else showResult()}
+function recommend(a){
+ const score=a.reduce((total,n)=>total+n,0);
+ const elite=a[5]===2||a[6]===2||score>=11;
+ const growth=score>=5||[1,2,3,4,7].some(i=>a[i]===2);
+ const plan=elite?'elite':growth?'growth':'builder';
+ const reasons=[
+ 'Organize formation records, agreements and licenses in one place.',
+ 'Plan for upcoming filings, renewals and deadlines.',
+ 'Create a repeatable process for intake, follow-ups and office tasks.',
+ 'Organize ministry or nonprofit governance records with Grace.',
+ 'Bring research into business decisions with Rex.',
+ 'Structure business documents and ownership information with Lex.',
+ 'Plan for succession and continuity with Nova.',
+ 'Coordinate support across several parts of your organization.'
+ ];
+ const needs=a.map((v,i)=>({i,v})).filter(x=>x.v).sort((x,y)=>y.v-x.v||[6,5,3,4,2,1,7,0].indexOf(x.i)-[6,5,3,4,2,1,7,0].indexOf(y.i));
+ return {plan,needs,reasons,score};
+}
     function showResult(){
-      const score=answers.reduce((a,b)=>a+b,0);
-      let plan,color,heading,copy,reasons;
-      if(score<=4){
-        plan="builder";color="green";heading="LAAP Builder is your best starting point.";
-        copy="Your foundation is fairly manageable. Builder gives you one organized place for formation guidance, compliance tracking, and business records.";
-        reasons=["A simple foundation without unnecessary complexity","Full LAAP Console access","Formation guidance, compliance tracking, and Document Vault"];
-      }else if(score<=10){
-        plan="growth";color="gold";heading="LAAP Growth is your recommended plan.";
-        copy="You need more than a filing tool. Growth adds active guidance from Francis, Aria, Grace, and Rex to help organize the areas requiring regular attention.";
-        reasons=["Four core LAAP specialists","Deadline reminders and annual report support","The strongest fit for ongoing guided administration"];
-      }else{
-        plan="elite";color="red";heading="LAAP Elite is your recommended plan.";
-        copy="Your organization has several active or advanced needs. Elite provides all six LAAP specialists, including Lex and Nova, plus dedicated support.";
-        reasons=["All six LAAP specialists","Documentation, business structure, legacy, and succession support","Dedicated account management and premium priority support"];
-      }
-      document.getElementById("quiz").style.display="none";
-      const result=document.getElementById("result");result.classList.add("show");
-      const status=document.getElementById("status");status.className="status "+color;status.textContent=color==="green"?"Foundation Ready":color==="gold"?"Guided Growth":"Priority Support";
-      document.getElementById("resultTitle").textContent=heading;
-      document.getElementById("resultCopy").textContent=copy;
-      document.getElementById("resultWhy").innerHTML=reasons.map(x=>"<li>"+x+"</li>").join("");
-      document.getElementById("planButton").href="/welcome-page/index.html?recommend="+plan+"#plan-"+plan;
-      result.scrollIntoView({behavior:"smooth",block:"center"});
+      const {plan,needs,reasons,score}=recommend(answers);
+      const get=id=>document.getElementById(id);
+      const [name,price,count]={builder:['Builder',79,0],growth:['Growth',149,4],elite:['Elite',199,6]}[plan];
+      get('quiz').style.display='none';
+      get('intro').hidden=true;
+      get('result').classList.add('show');
+      get('status').className='status gold';
+      get('status').textContent='Recommended for you';
+      get('resultTitle').textContent='LAAP '+name;
+      get('price').textContent='$'+price+' / month';
+      const specialist=answers[5]===2||answers[6]===2;
+      get('resultCopy').textContent=plan==='elite'
+        ? specialist?'You identified an active need for '+[answers[5]===2?'document support from Lex':'',answers[6]===2?'succession planning with Nova':''].filter(Boolean).join(' and ')+'. Elite includes all six specialists.':'Your answers span several areas of ongoing support. Elite includes all six specialists and a dedicated account manager.'
+        : plan==='growth'?'Growth pairs formation and compliance tools with four specialists who can help with your priorities.':'Builder is the lowest-priced plan. It covers formation guidance and records without requiring a specialist subscription.';
+      const items=needs.slice(0,3).map(({i,v})=>(v===2?'Priority • ':'Occasional need • ')+reasons[i].replace(plan==='builder'?/ with (Grace|Rex)\./:/a^/,'.').replace(plan!=='elite'?/ with (Lex|Nova)\./:/a^/,'.'));
+      if(!items.length)items.push('You reported no current needs. You can keep using free resources and revisit plans later.');
+      if(plan!=='elite'&&(answers[5]||answers[6]))items.push('If you want direct support from Lex or Nova, compare Elite.');
+      if(plan==='builder'&&(answers[3]||answers[4]))items.push('For direct access to Grace or Rex, compare Growth.');
+      get('resultWhy').innerHTML=items.map(s=>'<li>'+s+'</li>').join('');
+      get('team').innerHTML=['Francis','Aria','Grace','Rex','Lex','Nova'].slice(0,count).map(n=>'<span><img alt="" src="https://lafariesmortimerllc.com/assets/video/agents/'+n.toLowerCase()+'.jpg">'+n+'</span>').join('');
+      get('planButton').textContent='Get started with '+name+' — $'+price+'/month';
+      get('planButton').href='/welcome-page/index.html?recommend='+plan+'#plan-'+plan;
+      get('resultTitle').tabIndex=-1;
+      get('resultTitle').focus({preventScroll:true});
+      get('result').scrollIntoView({block:'start'});
     }
     back.onclick=()=>{if(index>0){index--;render()}};
-    document.getElementById("restartButton").onclick=()=>{answers=[];index=0;document.getElementById("result").classList.remove("show");document.getElementById("quiz").style.display="block";render()};
+    document.getElementById("restartButton").onclick=()=>{answers=[];index=0;document.getElementById("intro").hidden=false;document.getElementById("result").classList.remove("show");document.getElementById("quiz").style.display="block";render()};
     render();
   </script>
 </body>
