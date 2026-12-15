@@ -1,6 +1,13 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>LAAP Suite™ | Member workspace</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c1018;color:#fbf7ed;font:16px/1.55 system-ui;color-scheme:dark}header{border-bottom:1px solid #42392d;padding:18px 5%;display:flex;align-items:center;justify-content:space-between}header strong{font:26px Georgia;color:#f0cf83}main{max-width:960px;margin:auto;padding:30px 5% 80px}h1,h2{font:normal clamp(32px,5vw,50px)/1.1 Georgia;margin:15px 0}h2{font-size:26px}small,label{display:block;color:#e6c783;font-weight:600}small{text-transform:uppercase;letter-spacing:.12em;font-size:12px}p{color:#c5cad5;white-space:pre-wrap;overflow-wrap:anywhere}button,a{display:inline-block;cursor:pointer;padding:12px 16px;margin:5px 5px 5px 0;border-radius:9px;border:1px solid #574e3b;background:#181e2b;color:#f8ebcf;font:600 15px system-ui;text-decoration:none;max-width:100%}button:hover,a:hover{border-color:#ffdb88}button.primary{background:linear-gradient(120deg,#ffdf99,#c49b4e);color:#15130d}button:disabled{opacity:.55}article{background:#151b27;border:1px solid #373c47;border-radius:18px;margin:15px 0;padding:clamp(15px,3vw,28px);min-width:0;overflow-wrap:anywhere}.gold{border-color:#b99857;background:linear-gradient(145deg,#24211d,#131926)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.grid article{margin:0}.choice{display:block;width:100%;text-align:left;margin:12px 0;padding:17px}label{margin-top:12px}input,textarea,select{display:block;width:100%;font:16px system-ui;padding:12px;background:#0c1018;color:white;border:1px solid #555865;border-radius:8px;margin:6px 0 15px}textarea{min-height:90px}progress{width:100%;accent-color:#ddba6c}video{width:100%;max-height:265px;background:black;border-radius:10px}#notice{background:#f1d79a;color:#211b0e;padding:8px 5%;font-size:14px}#notice:empty{display:none}#error{color:#ffccab;position:sticky;top:0;background:#251715;z-index:2}#error:not(:empty){padding:15px}nav{display:flex;flex-wrap:wrap}button:focus-visible,a:focus-visible{outline:3px solid #fff} @media print{button,nav,header{display:none}*{color:black!important;background:white!important}}
+
+.activity{background:#101623;border:1px solid #393c46;border-radius:14px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.activity h3{color:#f1d28e;margin:0 0 8px;font-size:17px}
+.activity p{font-size:14px;margin:12px 0 0}
+.metric{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #2b3344;padding:9px 0;font-size:15px}
+.metric b{color:#f2d18b;text-align:right;flex-shrink:0;max-width:49%}
+@media(max-width:650px){article:has(.activity) .grid{grid-template-columns:1fr}}
 </style>
 <div id=notice></div><header><strong>LAAP Suite™</strong><div id=bar></div></header><main><div id=error role=alert></div><div id=app></div></main>
 <script>
@@ -81,20 +88,20 @@ const questions=[
     fields: {
       main: [
         { id:"sunbizSearchDone", label:"Have you checked Sunbiz for name availability?", type:"select", options:["Select…","Yes","No"] },
-        { id:"conflicts", label:"If conflicts found, what were they?", type:"textarea" },
+        { id:"conflicts", label:"What similar names, if any, did you find?", type:"textarea" },
         { id:"finalNameChoice", label:"Final name choice (if decided)", type:"text" }
       ]
     }
   },
   {
-    title: "Structure Selection",
-    desc: "Confirm LLC/Corp/Nonprofit selection logic and ownership model.",
-    tabs: [{id:"main", label:"Structure"}],
+    title: "Business Ownership & Management",
+    desc: "Describe who owns and runs your organization.",
+    tabs: [{id:"main", label:"Ownership & Management"}],
     fields: {
       main: [
-        { id:"structureRationale", label:"Why this structure?", type:"textarea" },
-        { id:"ownershipSplit", label:"Ownership split (if multiple)", type:"text", help:"Example: 50/50 or 60/40" },
-        { id:"managementModel", label:"Management model", type:"select", options:["Select…","Member-managed","Manager-managed","Board-led (nonprofit)"] }
+        { id:"structureRationale", label:"Why did you choose this business structure?", type:"textarea" },
+        { id:"ownershipSplit", label:"How is ownership divided? For example, 60% and 40%.", type:"text", help:"Example: 50/50 or 60/40" },
+        { id:"managementModel", label:"Who will manage the organization?", type:"select", options:["Select…","Member-managed","Manager-managed","Board-led (nonprofit)"] }
       ]
     }
   },
@@ -177,8 +184,8 @@ const questions=[
     tabs: [{id:"main", label:"Launch"}],
     fields: {
       main: [
-        { id:"milestones", label:"Key milestones", type:"textarea" },
-        { id:"first90Days", label:"First 90-day plan", type:"textarea" },
+        { id:"milestones", label:"Your own milestones (optional)", type:"textarea" },
+        { id:"first90Days", label:"Additional plan notes (optional)", type:"textarea" },
         { id:"supportCadence", label:"Support cadence", type:"select", options:["Select…","Weekly","Bi-weekly","Monthly"] }
       ]
     }
@@ -207,7 +214,7 @@ function quiz(){
 }
 function plans(){return Object.keys(price).map(t=>btn(t+' · $'+price[t],()=>demo(t))).join('')}
 function demo(tier){
- m={tier,name:'Jennifer'};s={fields:{},track:'New business',done:[],tasks:[],support:''};sampleFiles={};start();
+ m={tier,name:'Jennifer'};s={consultations:{},previews:0,fields:{},track:'New business',done:[],tasks:[],support:''};sampleFiles={};start();
  show('<small>03 / Simulated checkout</small><h1>Confirm your email</h1><article>Practice membership • '+tier+'<p>In the connected experience a one-time code goes to the subscriber’s PayPal email. No payment or email is sent here.</p>'+btn('Simulate verified email',welcome,'primary')+'</article>')
 }
 function login(code=false){
@@ -230,22 +237,337 @@ function agents(){
 function ask(i){
  start();show(nav()+'<h1>'+team[i]+'</h1><small>AI assistant • '+roles[i]+'</small><p>Each question is independent. Omit confidential details. Review responses before acting.</p><label>Your question<textarea id=q maxlength=2000></textarea></label>'+btn(practice?'Show sample response':'Send to AI',async()=>{
  $('response').textContent=practice?['Start by confirming your entity type and state.','List your recurring tasks and assign a person to each one.','Gather the board agenda, prior minutes and attendance list.','Define your decision and the sources you need to check.','List the parties, purpose and effective date for review.','Identify who will maintain your key records.'][i]:(await api('chat',{agent:team[i],question:$('q').value})).answer
+ if(practice){const key=team[i];if($('q').value.trim())s.consultations[key]=(s.consultations[key]||0)+1;else s.previews++}
  },'primary')+'<p id=response aria-live=polite></p>')
 }
-function wizard(i){
+function ownershipContext(type,count){
+  const nonprofit=type==="Nonprofit", sole=type==="Sole Proprietor";
+  const multiple=!sole && !nonprofit && ["2","3+"].includes(count);
+  const name=type && type!=="Select…"?type:"Business type undecided";
+  const summary=name+(nonprofit?"":sole||count==="1"?" · 1 owner":multiple?" · "+count+" owners":" · Owner count undecided");
+  const models={"Member-managed":"Owner-managed — Owners run daily operations","Manager-managed":"Manager-managed — An appointed manager runs daily operations","Board-led (nonprofit)":"Board-managed — Directors oversee the organization","Unsure":"I’m unsure — Help me decide"};
+  if(nonprofit)delete models["Member-managed"];
+  if(sole||type==="LLC")delete models["Board-led (nonprofit)"];
+  return {multiple,summary,models,askCount:!sole&&!nonprofit};
+}
+function customerHome(root,read,tier,edit,openPlan){
+ const val=k=>{const v=String(read(k)||'').trim();return v==='Select…'?'':v};
+ const name=val('preferredName')||val('finalNameChoice')||'Your business';
+ const el=(p,tag,txt='')=>{const e=document.createElement(tag);e.textContent=txt;p.append(e);return e};
+ const button=(p,title,fn,primary=false)=>{
+  const b=el(p,'button',title);b.type='button';b.onclick=fn;
+  b.style.cssText='border:1px solid #82734f;border-radius:10px;white-space:normal;height:auto;cursor:pointer;font:600 15px/1.4 system-ui;padding:12px 16px;margin:6px 6px 6px 0;max-width:100%;background:'+(primary?'#f2cf78;color:#151821':'#1b2332;color:#fff');
+ };
+ root.style.cssText='display:block;text-align:left;overflow-wrap:anywhere;color:#f8f6ef;line-height:1.5;background:#101522;padding:clamp(14px,3vw,28px);border-radius:18px';
+ const heading=el(root,'h2',name+' · My business dashboard');heading.tabIndex=-1;
+ const hero=el(root,'div');hero.style.cssText='background:#1a2233;border:1px solid #a88a46;border-radius:14px;padding:18px;margin:16px 0';
+ el(hero,'strong','Congratulations! You’ve finished the setup questionnaire.');
+ const fields=[
+ ['Business name','preferredName',0,'name'],['Business idea','businessConcept',0,'concept'],['Customers','primaryAudience',0,'concept'],['Products or services','coreServices',0,'concept'],['Business type','entityType',0,'structure'],['Location','countyCity',5,'main'],['Licenses to check','licensesNeeded',7,'main'],['Insurance','insurance',7,'main'],['Renewals','complianceNotes',7,'main'],['Customer follow-ups','crmPlan',8,'main']
+ ];
+ const gaps=fields.filter(x=>!val(x[1]));
+ let tasks=[];try{tasks=JSON.parse(val('actionPlan')).tasks}catch{}
+ const index=tasks.findIndex(t=>!t.done),task=tasks[index];
+ const first=gaps.find(x=>['businessConcept','coreServices','primaryAudience'].includes(x[1]));
+ const next=first?'Describe '+({businessConcept:'what your business does',coreServices:'what you offer',primaryAudience:'who you serve'})[first[1]]:task?task.text:gaps.length?'Review '+gaps[0][0].toLowerCase():'Choose your next 90-day goal.';
+ el(hero,'h3','Your next step');el(hero,'p',next);
+ const field=first||(!task&&gaps[0]);
+ if(!field&&task)el(hero,'p',task.goal+' · '+task.priority+' priority'+(task.due?' · Target '+task.due:''));
+ button(hero,field?'Complete '+field[0].toLowerCase():task?'Start this task':'Choose new goals',()=>field?edit(field[2],field[3],field[1]):openPlan(index),true);
+ el(hero,'p',field?'Save your answer and return to this dashboard for the next step.':'Your checklist updates as you mark tasks complete.');
+ el(root,'p','Your summary uses the answers you provided. It does not verify filings, documents or compliance.');
+ const profile=fields.map(([label,k])=>label+' — '+(val(k)||'Not provided'));
+ const readiness=['Recorded in your profile',...fields.filter(x=>val(x[1])).map(x=>'✓ '+x[0]),'Information to review',...gaps.map(x=>'□ '+x[0]),'Recommended next step',next];
+ const documents=['Documents you listed',val('neededDocs')||'None listed','Still needed',val('missingDocs')||'Review your records and identify any missing items.','□ Check registration records and agreements that apply to your organization.','□ Keep originals and confirm renewal dates.'];
+ const compliance=['Location — '+(val('countyCity')||'Confirm your location.'),...fields.slice(6,9).map(([label,k])=>'□ '+label+' — '+(val(k)||'Check whether this applies.')),'□ Confirm requirements and due dates with the appropriate issuing offices before adding reminders.'];
+ const admin=['Customer follow-ups — '+(val('crmPlan')||'Create a contact list with a next step and due date.'),'Bookkeeping — '+(val('bookkeeping')||'Choose a tool to track income and expenses.'),'□ Schedule a regular review of inquiries, expenses and deadlines.'];
+ el(root,'h3','Business readiness');
+ el(root,'p',(fields.length-gaps.length)+' of '+fields.length+' profile topics have answers. '+tasks.filter(t=>t.done).length+' of '+tasks.length+' action items complete.');
+ if(gaps.length){const d=el(root,'details');el(d,'summary','Review unanswered topics ('+gaps.length+')');gaps.forEach(([label,k,i,tab])=>button(d,label,()=>edit(i,tab,k)))}
+ button(root,'My 90-day plan',()=>openPlan(-2));button(root,'Edit business profile',()=>edit(0,'concept','businessConcept'));
+ el(root,'h3','Digital File Cabinet');
+ el(root,'p','Generated from your answers. Open any document to read or download it.');
+ const generatedReports=[['Business profile',profile],['Business readiness report',readiness],['Document checklist',documents],['Compliance checklist',compliance],['Administrative recommendations',admin],['90-day action plan',tasks.map(t=>(t.done?'[x] ':'[ ] ')+t.due+' · '+t.priority+' · '+t.text)]];
+ s.reportCount=generatedReports.length;
+ for(const [title,lines] of generatedReports){
+  const d=el(root,'details');d.style.cssText='padding:12px 0;border-bottom:1px solid #384158';
+  el(d,'summary',title).style.cursor='pointer';
+  el(d,'p',lines.join('\n')).style.whiteSpace='pre-wrap';
+  button(d,'Download '+title,()=>{
+   const a=document.createElement('a');a.download='LAAP-'+title+'.txt';
+   a.href=URL.createObjectURL(new Blob([[name,title,...lines,'Based on your answers. No compliance verification performed.'].join('\n')],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  });
+ }
+ button(root,'Open my documents',()=>openPlan(-3));
+ if(['Growth','Elite'].includes(tier)){
+  el(root,'h3','Your '+tier+' AI team');
+  el(root,'p','Welcome! I’m Aria, your AI administrative assistant. Start with the step above, then use your checklist to track progress.');
+  el(root,'p','Aria · Administration | Francis · Compliance | Grace · Nonprofits | Rex · Research'+(tier==='Elite'?' | Lex · Documents | Nova · Legacy':''));
+ }
+ heading.focus({preventScroll:true});root.scrollIntoView({block:'start'});
+}
+function focusPlan(host,i){
+ const target=i===-3?host.querySelector('section'):i===-1?host.querySelector('details'):i>=0?host.querySelectorAll('textarea')[i]:host;
+ if(!target)return;
+ if(i===-1)target.open=true;
+ target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
+}
+function actionPlan(host,read,store,raw,tier){
+ const short=k=>String(read(k)||'').trim().replace(/^Select…$/,'').replace(/\s+/g,' ').slice(0,90);
+ const name=short('preferredName')||'Your business', audience=short('primaryAudience')||'potential customers';
+ const nonprofit=short('entityType')==='Nonprofit';
+ const jobs=[
+ ['Business setup',0,'Francis','Review your '+(short('entityType')||'business')+' registration records. List unfinished steps and who will handle each one.'],
+ ['Licenses and permits',0,'Francis','Contact the licensing office for '+(short('countyCity')||'your location')+' to check which permissions apply to your services. Record the source and any dates.'],
+ ['Business banking',0,'Aria','Review your banking setup. If you need an account, compare two banks and ask for their document lists.'],
+ ['Business credit',1,'Rex','List business expenses and compare payment terms and fees before choosing a credit option.'],
+ ['Website',1,'Aria','Publish or review one page explaining '+(short('coreServices')||'your main offer')+'. Test the contact form on a phone.'],
+ ['Brand and marketing',1,'Aria','Write a one-sentence introduction for '+audience+'. Ask two people to explain it back to you.'],
+ ['Reach new customers',2,'Aria','Invite three people who represent '+audience+' to discuss their needs. Record a next step for each.'],
+ ['Increase sales',2,'Aria','Compare inquiries and paid orders for the past month. Test one change to your offer and measure results.'],
+ ['Organize daily work',1,'Aria','Set up a contact list with a next action and follow-up date. Test it with a sample inquiry.'],
+ ['Automate routine tasks',2,'Aria','Choose one repeated task. Set a reminder and test it with sample information.'],
+ ['Hiring',1,'Aria','Write a role description with duties, hours and a budget. Review it before recruiting.'],
+ ['Grants and contracts',2,'Rex','Find two opportunities and compare eligibility, deadlines and documents against your records.'],
+ ['Keep up with renewals',0,'Francis','Review official notices. Add confirmed deadlines and responsible people to your calendar.'],
+ ['Nonprofit or ministry programs',1,'Grace','Choose one community program. Agree on a lead, budget and one measurable outcome.'],
+ ['Business documents',0,'Lex','List missing documents and assign someone to locate or prepare each one.'],
+ ['Succession planning',2,'Nova','Write a handover checklist for one important responsibility. Keep passwords out of it.']
+ ];
+ const today=new Date(),date=n=>new Date(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()+n)).toISOString().slice(0,10);
+ let state;
+ try{state=JSON.parse(raw)}catch{}
+ const save=()=>store(JSON.stringify(state));
+ function generate(ids){
+  const picks=ids.length?ids:[short('licensesNeeded')?1:0,12,...(short('missingDocs')?[14]:[]),nonprofit?13:short('websitePlan')?4:8,nonprofit?11:short('crmPlan')?9:6];
+  const tasks=[];
+  for(let p=0;p<3;p++){
+   const items=picks.map(i=>jobs[i]).filter(j=>j[1]===p);
+   items.push(['Review',p,'',[
+    'Choose one measurable result for '+name+' and write down your starting point.',
+    'Check what is working. Ask for feedback and make one improvement.',
+    'Compare results with your starting point. Pick the next three priorities.'
+   ][p]]);
+   items.forEach(([goal,phase,agent,text],i)=>tasks.push({goal,phase,agent,text,due:date(p*30+Math.floor(30*(i+1)/items.length)-1),done:false,priority:i===0?'High':'Normal'}));
+  }
+  return {ids,tasks};
+ }
+ if(!state?.tasks?.length){state=generate([]);save()}
+ const el=(parent,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+ const button=(p,label,fn)=>{const b=el(p,'button',label);b.type='button';b.style.cssText='cursor:pointer;background:#edcf83;color:#161616;padding:10px;border:0;border-radius:8px;margin:4px 6px 4px 0;font-weight:600';b.onclick=fn;return b};
+ const check=(p,label,on)=>{const l=el(p,'label');l.style.cssText='display:flex;gap:9px;align-items:center;padding:6px 0';const c=el(l,'input');c.type='checkbox';c.style.cssText='width:18px;height:18px;flex:none';c.checked=on;l.append(label);return c};
+ host.style.cssText='display:block;grid-column:1/-1;min-width:0;overflow-wrap:anywhere;line-height:1.5';
+ el(host,'h2',name+' · Your 90-day action plan');
+ el(host,'p','LAAP built this starting plan from your answers. Edit any task or target date. These dates are planning suggestions, not official filing deadlines.');
+ const goals=el(host,'details');el(goals,'summary','Choose goals or let LAAP recommend a plan');
+ el(goals,'p','Select all that apply. Leave them blank for recommendations.');
+ const boxes=jobs.map(([label],i)=>check(goals,label,state.ids.includes(i)));
+ function replace(ids){
+  if(!confirm('Replace this checklist, including edits and completed tasks? Your separate notes will stay.'))return;
+  state=generate(ids);save();boxes.forEach((b,i)=>b.checked=ids.includes(i));goals.open=false;draw();
+ }
+ button(goals,'Build from my goals',()=>replace(boxes.flatMap((b,i)=>b.checked?[i]:[])));
+ button(goals,'Recommend a plan for me',()=>replace([]));
+ const progress=el(host,'p');progress.setAttribute('aria-live','polite');
+ const update=()=>progress.textContent=state.tasks.filter(t=>t.done).length+' of '+state.tasks.length+' tasks complete';
+ const list=el(host,'div');
+ const specialist=t=>t.agent&&(/elite/i.test(tier)||(/growth/i.test(tier)&&['Aria','Grace','Francis','Rex'].includes(t.agent)))?' · Suggested specialist: '+t.agent:'';
+ function draw(){
+  list.replaceChildren();update();
+  state.tasks.forEach((t,i)=>{
+   if(!i||state.tasks[i-1].phase!==t.phase)el(list,'h3','Days '+(30*t.phase+1)+'–'+(30*t.phase+30));
+   const row=el(list,'div');row.style.cssText='padding:12px 0;border-top:1px solid #88774f';
+   const c=check(row,t.goal+specialist(t),t.done);
+   c.onchange=()=>{t.done=c.checked;save();update()};
+   for(const [key,tag,label] of [['text','textarea','Task'],['due','input','Target date'],['priority','select','Priority']]){
+    const l=el(row,'label',label);l.style.display='block';
+    const field=el(l,tag);field.style.cssText='display:block;width:100%;box-sizing:border-box;padding:9px;margin:4px 0 9px;background:#131927;color:white;border:1px solid #827354;border-radius:8px;color-scheme:dark';
+    if(key==='due')field.type='date';
+    if(key==='text')field.rows=4;
+    if(key==='priority')for(const v of ['High','Normal','Low'])el(field,'option',v);
+    field.value=t[key];field.oninput=()=>{t[key]=field.value;save()};
+   }
+  });
+ }
+ draw();
+ const report=()=>[name+' — 90-day plan',progress.textContent,...state.tasks.map(t=>'Days '+(30*t.phase+1)+'–'+(30*t.phase+30)+' | '+(t.done?'[x]':'[ ]')+' '+t.goal+' | '+t.priority+' | '+t.due+specialist(t)+'\n'+t.text)].join('\n\n');
+ function download(file,type,data){
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([data],{type}));link.download=file;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ }
+ button(host,'Download plan',()=>download('LAAP-90-days.txt','text/plain;charset=utf-8',report()));
+ button(host,'Print plan',()=>{const page=window.open('','_blank');if(!page)return alert('Allow pop-ups to print your plan.');page.opener=null;const pre=el(page.document.body,'pre',report());pre.style.cssText='white-space:pre-wrap;font:14px/1.6 sans-serif';page.print()});
+ const reminder=check(host,'Include a reminder one day before each task when importing into my calendar',false);
+ button(host,'Download calendar (.ics)',()=>{
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LAAP//90 Days//EN'];
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  state.tasks.filter(t=>!t.done&&t.due).forEach((t,i)=>{
+   lines.push('BEGIN:VEVENT','UID:'+stamp+'-'+i+'@laap','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+t.due.replaceAll('-',''),'SUMMARY:LAAP - '+t.goal);
+   if(reminder.checked)lines.push('BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:LAAP task due tomorrow','END:VALARM');
+   lines.push('END:VEVENT');
+  });
+  if(lines.length===3)return alert('No open tasks with dates.');
+  download('LAAP-tasks.ics','text/calendar',lines.concat('END:VCALENDAR','').join('\r\n'));
+ });
+ el(host,'p','Import the file into your calendar once. Only open tasks with dates are included. Alerts depend on your calendar settings.');
+ const cabinet=el(host,'section');
+ el(cabinet,'h2','Digital File Cabinet');
+ el(cabinet,'h3','Generated by LAAP');
+ el(cabinet,'p','Your 90-day action plan updates as you edit it.');
+ button(cabinet,'Download current plan',()=>download('LAAP-90-days.txt','text/plain;charset=utf-8',report()));
+ if(typeof sampleFiles!=='undefined'){
+   el(cabinet,'p','Practice only. Use sample documents. Open My dashboard to access your files.');
+   const input=el(cabinet,'input');input.type='file';input.accept='.pdf,.txt,.jpg,.jpeg,.png';input.setAttribute('aria-label','Sample document');
+   button(cabinet,'Save sample for later review',async()=>{
+     const file=input.files[0];
+     if(!file||!file.size||file.size>1000000||!/^[a-zA-Z0-9 _-]{1,80}\.(pdf|txt|jpe?g|png)$/i.test(file.name)||sampleFiles[file.name])return alert('Choose a uniquely named PDF, TXT, JPG or PNG under 1 MB.');
+     const r=new FileReader();r.onload=()=>{sampleFiles[file.name]=r.result.split(',')[1];el(cabinet,'p',file.name+' · Flagged locally. No review submitted.');input.value=''};r.readAsDataURL(file);
+   });
+   s.planReport=report;
+   return;
+ }
+ el(cabinet,'h3','Your documents');
+ el(cabinet,'p','Saved only in this browser on this device. Files are not included in cloud drafts or exports. Keep originals. Avoid shared devices and sensitive or unredacted records. Clearing browser data removes these copies.');
+ el(cabinet,'p','Flag documents for later review. No files are sent to LAAP or reviewed automatically.');
+ const picker=el(cabinet,'input');picker.type='file';picker.multiple=true;picker.accept='.pdf,.txt,.docx,.jpg,.jpeg,.png';picker.style.maxWidth='100%';picker.setAttribute('aria-label','Select documents');
+ el(cabinet,'p','PDF, DOCX, TXT, JPG or PNG · Up to 10 MB each');
+ const flag=check(cabinet,'Flag selected documents for later review',false);
+ const status=el(cabinet,'p');status.setAttribute('role','status');
+ const files=el(cabinet,'div');
+ const account=localStorage.getItem('laapSubscriptionID');
+ if(!account||!window.indexedDB){status.textContent='Local storage unavailable.';return}
+ const open=indexedDB.open('LAAP-cabinet',1);
+ open.onupgradeneeded=()=>open.result.createObjectStore('files',{keyPath:['account','name']}).createIndex('account','account');
+ open.onerror=()=>status.textContent='Cannot open local storage. Keep your originals.';
+ open.onsuccess=()=>{
+  const db=open.result;
+  function change(work){
+   if(account!==localStorage.getItem('laapSubscriptionID'))return location.reload();
+   const tx=db.transaction('files','readwrite');
+   tx.oncomplete=()=>{status.textContent='Updated on this device.';picker.value='';refresh()};
+   tx.onabort=()=>status.textContent='Changes not saved. Check for duplicate names or limited storage.';
+   work(tx.objectStore('files'));
+  }
+  function refresh(){
+   const q=db.transaction('files').objectStore('files').index('account').getAll(account);
+   q.onsuccess=()=>{
+    files.replaceChildren();
+    if(!q.result.length)el(files,'p','No local documents yet.');
+    q.result.forEach(item=>{
+     const row=el(files,'div');el(row,'strong',item.name);
+     const marked=check(row,'Flag for later review',item.flag);
+     marked.onchange=()=>change(store=>store.put({...item,flag:marked.checked}));
+     button(row,'Download',()=>download(item.name,'application/octet-stream',item.file));
+     button(row,'Remove',()=>{if(confirm('Remove this local copy of '+item.name+'?'))change(store=>store.delete([account,item.name]))});
+    });
+   };
+  }
+  const add=button(cabinet,'Save selected documents',()=>{
+   const batch=Array.from(picker.files);
+   if(!batch.length||batch.some(f=>!f.size||f.size>10000000||!/[.](pdf|docx|txt|jpe?g|png)$/i.test(f.name))){status.textContent='Choose supported, nonempty files up to 10 MB each.';return}
+   change(store=>batch.forEach(file=>store.add({account,name:file.name,file,flag:flag.checked})));
+  });
+  cabinet.insertBefore(add,status);refresh();
+ };
+}
+function wizard(i,focus){
  start();step=i;const t=steps[i],fields=Object.values(t.fields).flat();
- function collect(){fields.forEach(f=>s.fields[f.id]=$(f.id).value)}
+ function collect(){
+   fields.forEach(f=>s.fields[f.id]=$(f.id).value);
+   if(i===2)s.fields.structureRationale=[...Array.from(document.querySelectorAll('fieldset input:checked'),b=>b.value),$('structureRationale').value].filter(Boolean).join("\n");
+ }
  show('<small>Setup / '+(i+1)+' of 10 • '+esc(s.track)+'</small><h1>'+esc(t.title)+'</h1><p>'+esc(t.desc)+'</p><p>For an existing organization, record completed work or skip items that do not apply. Florida-specific steps apply only in Florida. Omit personal IDs and account numbers.</p><select aria-label="Jump to step" id=jump>'+steps.map((x,n)=>'<option value="'+n+'" '+(i===n?'selected':'')+'>'+(n+1)+' · '+esc(x.title)+'</option>').join('')+'</select>'+fields.map(f=>{
  const v=esc(s.fields[f.id]);return '<label>'+esc(f.label)+(f.type==='select'?'<select id="'+f.id+'">'+f.options.map(x=>'<option '+(s.fields[f.id]===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':f.type==='textarea'?'<textarea id="'+f.id+'">'+v+'</textarea>':'<input id="'+f.id+'" value="'+v+'">')+'</label>'
- }).join('')+btn('Save & continue',async()=>{collect();if(!s.done.includes(i))s.done.push(i);await save();s.done.length===10?dashboard():wizard(next())},'primary')+btn('Save & return',async()=>{collect();await save();dashboard()})+btn('Skip for now',()=>wizard((i+1)%10))) 
+ }).join('')+btn(s.done.length===10?'Save & return to dashboard':s.done.length===9&&!s.done.includes(i)?'Finish & view dashboard':'Save & continue',async()=>{collect();if(!s.done.includes(i))s.done.push(i);await save();s.done.length===10?dashboard():wizard(next())},'primary')+(s.done.length===10?'':btn('Save & return',async()=>{collect();await save();dashboard()})+btn('Skip for now',()=>wizard((i+1)%10)))) 
+ if(i===9){
+   const host=document.createElement('section');$('jump').after(host);
+   actionPlan(host,k=>s.fields[k],v=>s.fields.actionPlan=v,s.fields.actionPlan,m.tier);
+ }
+ if(i===0){
+   const refresh=()=>{$('memberCount').closest('label').style.display=ownershipContext($('entityType').value).askCount?'':'none'};
+   $('entityType').addEventListener('change',refresh);
+   refresh();
+ }
+ if(i===2){
+   const ctx=ownershipContext(s.fields.entityType,s.fields.memberCount);
+   $('ownershipSplit').closest('label').style.display=ctx.multiple?'':'none';
+   const model=$('managementModel');
+   model.replaceChildren(new Option('Select…','Select…'));
+   for(const [value,name] of Object.entries(ctx.models))model.add(new Option(name,value));
+   if(ctx.models[s.fields.managementModel])model.value=s.fields.managementModel;
+   const reason=$('structureRationale'),group=document.createElement('fieldset');
+   reason.closest('label').before(group);
+   const intro=document.createElement('p');
+   intro.textContent=ctx.summary+' · Edit in Step 1. Select all reasons that apply or add your own below.';
+   group.before(intro);
+   const legend=document.createElement('legend');
+   legend.textContent='Why did you choose this business structure?';
+   group.append(legend);
+   const choices=["Personal liability protection", "Tax considerations", "Simplicity of operation", "Multiple business owners", "Nonprofit or ministry purposes", "Recommended by a professional", "I’m unsure — Help me decide"];
+   const lines=reason.value.split("\n");
+   reason.value=lines.filter(x=>!choices.includes(x)).join("\n");
+   reason.closest('label').firstChild.textContent='Other reasons (optional)';
+   choices.forEach(text=>{
+     const row=document.createElement('label'),box=document.createElement('input');
+     box.type='checkbox';box.value=text;box.checked=lines.includes(text);box.style.width='auto';
+     row.append(box,' '+text);group.append(row);
+   });
+   const hint=document.createElement('p');
+   hint.textContent='If unsure, consider who makes decisions and who handles daily work. Check your agreement or discuss your options with an adviser.';
+   model.closest('label').after(hint);
+ }
+ if($('sunbizSearchDone')){
+   const search=$('sunbizSearchDone'),results=$('conflicts').closest('label');
+   const updateResults=()=>{results.style.display=search.value==='Yes'?'':'none'};
+   search.addEventListener('change',updateResults);
+   updateResults();
+ }
+ if(s.done.length===10 && i!==9){
+   const back=document.createElement('button');back.textContent='Save & return to dashboard';back.className='primary';
+   back.onclick=()=>{collect();dashboard()};$('jump').before(back);
+ }
+ if(typeof focus==='string')$(focus)?.focus();
+ if(typeof focus==='number')focusPlan($('jump').nextElementSibling,focus);
  $('jump').onchange=async e=>{collect();try{await save();wizard(Number(e.target.value))}catch(err){$('error').textContent=err.message}}
 }
 function dashboard(){
  start();const names=practice?Object.keys(sampleFiles):m.files;
- show(nav()+'<h1>'+esc(s.fields.preferredName||m.name+'’s workspace')+'</h1><small>'+esc(m.tier)+' • '+esc(s.track)+'</small><article class=gold><h2>'+s.done.length+' of 10 setup steps reviewed</h2><progress max=10 value="'+s.done.length+'"></progress>'+btn(s.done.length===10?'Review setup':'Continue setup',()=>wizard(next()),'primary')+'<a target=_blank rel=noopener href="https://scintillating-fairy.netlify.app/business-tools">Business tools ↗</a></article><div class=grid><article><h2>Compliance calendar</h2><p>Add verified dates. No automatic deadlines or alerts.</p>'+s.tasks.map((x,i)=>'<p>'+esc(x.date)+' · '+esc(x.title)+' '+btn(x.done?'Reopen':'Complete',async()=>{x.done=!x.done;await save();dashboard()})+'</p>').join('')+'<label>Task<input id=task></label><label>Due date<input type=date id=due></label>'+btn('Add deadline',async()=>{if(!$('task').value.trim()||!$('due').value)throw Error('Enter a task and date.');s.tasks.push({date:$('due').value,title:$('task').value});s.tasks.sort((a,b)=>a.date.localeCompare(b.date));await save();dashboard()})+'</article><article><h2>Digital file cabinet</h2><p>PDF, TXT, JPG or PNG • Up to 1 MB each. Use simple filenames.</p>'+names.map(file=>'<p>'+esc(file)+'<br>'+btn('Download',async()=>{const data=practice?sampleFiles[file]:(await api('download',{file})).data;const a=document.createElement('a');a.download=file;a.href='data:application/octet-stream;base64,'+data;a.click()})+btn('Delete',async()=>{if(!confirm('Delete this file?'))return;if(practice)delete sampleFiles[file];else m=await api('delete',{file});dashboard()})+'</p>').join('')+'<input aria-label="Choose file" type=file id=file>'+btn('Save document',async()=>{const f=$('file').files[0];if(!f||!f.size||f.size>1000000||!/^[a-zA-Z0-9 _-]{1,80}\.(pdf|jpg|jpeg|png|txt)$/i.test(f.name)||names.includes(f.name))throw Error('Select a supported file with a unique name under 1 MB.');const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});if(practice)sampleFiles[f.name]=data;else m=await api('upload',{file:f.name,data});dashboard()})+'</article></div><article><h2>Support request</h2><p>Your latest request appears in the owner workspace. Replace it to update the request.</p><textarea aria-label="Support request" maxlength=1000 id=support>'+esc(s.support)+'</textarea>'+btn('Save request',async()=>{s.support=$('support').value;await save();dashboard()})+'</article>'+(practice?btn('View sample owner dashboard',()=>owner([{name:m.name,tier:m.tier,completed:s.done.length,track:s.track,support:s.support,agents:{}}]),'primary'):'<a href="https://www.paypal.com/myaccount/autopay/" rel=noopener target=_blank>Manage billing in PayPal</a>'))
+ show(nav()+'<h1>'+esc(s.fields.preferredName||m.name+'’s workspace')+'</h1><small>'+esc(m.tier)+' • '+esc(s.track)+'</small><div id="home"></div><article class=gold>'+(s.done.length===10?'':'<h2>'+s.done.length+' of 10 setup steps reviewed</h2><progress max=10 value="'+s.done.length+'"></progress>'+btn('Continue setup',()=>wizard(next()),'primary'))+'<a target=_blank rel=noopener href="https://scintillating-fairy.netlify.app/business-tools">Business tools ↗</a></article><div class=grid><article><h2>Compliance calendar</h2><p>Add verified dates. No automatic deadlines or alerts.</p>'+s.tasks.map((x,i)=>'<p>'+esc(x.date)+' · '+esc(x.title)+' '+btn(x.done?'Reopen':'Complete',async()=>{x.done=!x.done;await save();dashboard()})+'</p>').join('')+'<label>Task<input id=task></label><label>Due date<input type=date id=due></label>'+btn('Add deadline',async()=>{if(!$('task').value.trim()||!$('due').value)throw Error('Enter a task and date.');s.tasks.push({date:$('due').value,title:$('task').value});s.tasks.sort((a,b)=>a.date.localeCompare(b.date));await save();dashboard()})+'</article><article><h2>Digital file cabinet</h2>'+btn('Open 90-day plan',()=>wizard(9))+'<p>PDF, TXT, JPG or PNG • Up to 1 MB each. Use simple filenames.</p>'+names.map(file=>'<p>'+esc(file)+'<br>'+btn('Download',async()=>{const data=practice?sampleFiles[file]:(await api('download',{file})).data;const a=document.createElement('a');a.download=file;a.href='data:application/octet-stream;base64,'+data;a.click()})+btn('Delete',async()=>{if(!confirm('Delete this file?'))return;if(practice)delete sampleFiles[file];else m=await api('delete',{file});dashboard()})+'</p>').join('')+'<input aria-label="Choose file" type=file id=file>'+btn('Save document',async()=>{const f=$('file').files[0];if(!f||!f.size||f.size>1000000||!/^[a-zA-Z0-9 _-]{1,80}\.(pdf|jpg|jpeg|png|txt)$/i.test(f.name)||names.includes(f.name))throw Error('Select a supported file with a unique name under 1 MB.');const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});if(practice)sampleFiles[f.name]=data;else m=await api('upload',{file:f.name,data});dashboard()})+'</article></div><article><h2>Support request</h2><p>Your latest request appears in the owner workspace. Replace it to update the request.</p><textarea aria-label="Support request" maxlength=1000 id=support>'+esc(s.support)+'</textarea>'+btn('Save request',async()=>{s.support=$('support').value;await save();dashboard()})+'</article>'+(practice?btn('View sample owner dashboard',()=>owner([{name:m.name,tier:m.tier,completed:s.done.length,track:s.track,support:s.support,agents:s.consultations,activity:practiceActivity()}]),'primary'):'<a href="https://www.paypal.com/myaccount/autopay/" rel=noopener target=_blank>Manage billing in PayPal</a>'))
+ if(s.done.length===10)customerHome($('home'),k=>s.fields[k],m.tier,(i,tab,key)=>wizard(i,key),i=>wizard(9,i));
+}
+function practiceActivity(){
+ const f=s.fields,ctx=ownershipContext(f.entityType,f.memberCount);
+ const relevant=steps.flatMap(step=>Object.values(step.fields).flat()).filter(({id})=>{
+  if(id==='conflicts')return f.sunbizSearchDone==='Yes';
+  if(id==='memberCount')return ctx.askCount;
+  if(id==='ownershipSplit')return ctx.multiple;
+  return true;
+ });
+ const answered=relevant.filter(({id})=>{const v=String(f[id]??'').trim();return v&&v!=='Select…'}).length;
+ const tasks=f.actionPlan?JSON.parse(f.actionPlan).tasks:[];
+ const finished=tasks.filter(x=>x.done).length;
+ return {assessment:answers.length,answered,blank:relevant.length-answered,previews:s.previews,files:Object.keys(sampleFiles).length,documents:s.reportCount||(tasks.length?1:0),plan:answers.length===8?1:0,items:tasks.length,finished,open:tasks.length-finished};
 }
 function owner(rows){
- start();show('<small>Owner workspace • '+(practice?'Sample':'Last recorded activity')+'</small><h1>Member overview</h1><p>These are onboarding records. Check PayPal for current status, cancellations and revenue.</p>'+rows.map(r=>'<article><h2>'+esc(r.name)+' · '+esc(r.tier)+'</h2>'+esc(r.track)+' · '+esc(r.completed)+'/10 steps reviewed<p>'+esc(r.support||'No request')+'</p><small>AI questions • '+esc(Object.values(r.agents||{}).reduce((n,x)=>n+x,0))+'</small><p>'+esc(r.updated)+'</p></article>').join('')+(practice?btn('Return to customer view',dashboard):btn('Refresh',async()=>owner((await api('load')).rows))))
+ start();
+ const metric=(name,value)=>'<div class="metric"><span>'+esc(name)+'</span><b>'+esc(value??'Not tracked')+'</b></div>';
+ const section=(title,body)=>'<section class="activity"><h3>'+title+'</h3>'+body+'</section>';
+ const cards=rows.map(r=>{
+  const a=r.activity||{},agents=Object.entries(r.agents||{}).filter(([,n])=>n>0);
+  const consultations=r.agents?agents.reduce((n,[,v])=>n+Number(v),0):null;
+  const help=String(r.support||'').trim();
+  return '<article><small>'+esc(r.track)+' · '+esc(r.tier)+'</small><h2>'+esc(r.name)+'</h2><div class="grid">'+
+   section('Assessment & setup',
+    metric('Free assessment',a.assessment==null?null:a.assessment===8?'Completed · 8/8':a.assessment?a.assessment+'/8 · Partial':'Skipped')+
+    metric('Setup sections reviewed',r.completed+'/10')+metric('Saved setup answers',a.answered)+metric('Unanswered, including optional',a.blank)+
+    '<p>Each applicable question counts once. Reviewing a section can leave answers blank.</p>')+
+   section('AI & support',metric(practice?'Sample AI consultations':'AI consultations',consultations)+agents.map(([agent,n])=>metric(agent,n)).join('')+
+    (practice?metric('Sample replies without a question',a.previews):'')+metric('Assistance requested',help?'Yes':'No')+
+    (help?'<p>'+esc(help)+'</p>':'')+'<p>Consultations count questions with a response. Setup answers are counted separately.</p>')+
+   section('Documents',metric('Customer files in cabinet',a.files)+metric('LAAP documents generated',a.documents)+'<p>Current files and reports. Downloads and repeat views do not increase these counts.</p>')+
+   section('Automated recommendations',metric('Membership recommendations generated',a.plan)+metric('Action items generated',a.items)+metric('Completed action items',a.finished)+metric('Outstanding action items',a.open)+'<p>Action items reflect the current 90-day plan.</p>')+
+   '</div>'+(r.updated?'<p>Last recorded activity · '+esc(r.updated)+'</p>':'')+'</article>'
+ }).join('');
+ show('<small>Owner workspace · '+(practice?'Sample session':'Member records')+'</small><h1>Customer Activity Summary</h1><p>'+(practice?'Only this practice session is shown. AI replies are simulated.':'Activity reflects saved records. Check PayPal for subscription and billing status.')+'</p>'+ (cards||'<p>No member activity available yet.</p>')+(practice?btn('Return to customer view',dashboard):btn('Refresh',async()=>owner((await api('load')).rows))))
 }
 if(practice){$('notice').textContent='Practice only • Use sample information. Nothing is charged, sent or saved after closing this page.';quiz()}
 else api('load').then(data=>{m=data;enter()}).catch(()=>login());
