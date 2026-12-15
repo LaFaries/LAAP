@@ -226,7 +226,7 @@ function enter(){if(m.owner)return owner(m.rows);s=m.state;welcome()}
 function welcome(){
  start();show('<small>04 / '+esc(m.tier)+' membership • '+(practice?'Sample':'Active')+'</small><h1>Welcome, '+esc(m.name)+'.</h1><p>Start with your organization, then choose what you need help with.</p><article class=gold><small>LAAP '+m.tier+'</small><h2>$'+price[m.tier]+' per month</h2>'+count[m.tier]+' AI specialists included · '+s.done.length+' of 10 setup steps reviewed<p>'+esc(m.welcome)+'</p><label>Which description fits best?<select id=track>'+['New business','Existing business','Nonprofit','Ministry'].map(t=>'<option '+(t===s.track?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+btn('Continue',async()=>{s.track=$('track').value;await save();count[m.tier]?agents():wizard(next())},'primary')+btn('My dashboard',async()=>{s.track=$('track').value;await save();dashboard()})+'</article>'+(practice?'<details><summary>Preview Aria’s welcome email</summary><article>Welcome to LAAP Suite™<p>Hello Jennifer,\n\nYour '+m.tier+' membership is active. Open your member workspace to set up your business profile and review your next steps.\n\nWarm regards,\nAria\nAI Administrative Operations Assistant\nLaFaries Mortimer LLC</p></article></details>':''))
 }
-function next(){return (s.track==='Existing business'?[7,8,9,0,1,2,3,4,5,6]:[0,1,2,3,4,5,6,7,8,9]).find(i=>!s.done.includes(i))??0}
+function next(){if(s.finished)return null;return (s.track==='Existing business'?[7,8,9,0,1,2,3,4,5,6]:[0,1,2,3,4,5,6,7,8,9]).find(i=>!s.done.includes(i))??null}
 function nav(){return '<nav>'+btn('Dashboard',dashboard)+btn('Business profile',welcome)+btn('Setup',()=>wizard(next()))+(count[m.tier]?btn('AI team',agents):'')+'</nav>'}
 function agents(){
  start();show(nav()+'<h1>Meet your AI team</h1>'+btn('Begin my setup',()=>wizard(next()),'primary')+'<div class=grid>'+team.slice(0,count[m.tier]).map((name,i)=>{
@@ -284,7 +284,7 @@ function customerHome(root,read,tier,edit,openPlan){
  el(root,'h3','Business readiness');
  el(root,'p',(fields.length-gaps.length)+' of '+fields.length+' profile topics have answers. '+tasks.filter(t=>t.done).length+' of '+tasks.length+' action items complete.');
  if(gaps.length){const d=el(root,'details');el(d,'summary','Review unanswered topics ('+gaps.length+')');gaps.forEach(([label,k,i,tab])=>button(d,label,()=>edit(i,tab,k)))}
- button(root,'My 90-day plan',()=>openPlan(-2));button(root,'Edit business profile',()=>edit(0,'concept','businessConcept'));
+ button(root,'My 90-day plan',()=>openPlan(-2));button(root,'Review setup · '+tourStats().missing.length+' unanswered',tourReview);button(root,'Edit business profile',()=>edit(0,'concept','businessConcept'));
  el(root,'h3','Digital File Cabinet');
  el(root,'p','Generated from your answers. Open any document to read or download it.');
  const generatedReports=[['Business profile',profile],['Business readiness report',readiness],['Document checklist',documents],['Compliance checklist',compliance],['Administrative recommendations',admin],['90-day action plan',tasks.map(t=>(t.done?'[x] ':'[ ] ')+t.due+' · '+t.priority+' · '+t.text)]];
@@ -469,7 +469,325 @@ function actionPlan(host,read,store,raw,tier){
   cabinet.insertBefore(add,status);refresh();
  };
 }
-function wizard(i,focus){
+const wizardGuide = {
+  "businessConcept": [
+    "What does your business do?",
+    "Describe the problem you solve for customers.",
+    "We organize records for small businesses.",
+    "Think of the last time someone asked for your help. What did you do for them?"
+  ],
+  "primaryAudience": [
+    "Who do you mainly serve?",
+    "Your audience is the group most likely to need your help.",
+    "Local churches and new business owners.",
+    "Picture your ideal customer. What do they have in common with others you serve?"
+  ],
+  "coreServices": [
+    "What do you offer?",
+    "List the products or services customers can get from you.",
+    "Website setup and monthly updates.",
+    "Start with the three things people ask you for most often."
+  ],
+  "missionStatement": [
+    "Why does your business exist?",
+    "Your mission explains the difference you want to make.",
+    "We help churches spend less time on paperwork and more time serving families.",
+    "Complete this sentence in your own words. We help ___ by ___."
+  ],
+  "brandValues": [
+    "What is important to you as a business owner?",
+    "Your values guide how you make decisions and treat customers. Select all that apply.",
+    "Confidentiality means keeping client information private.",
+    "Think of a promise you would keep even if it cost you a sale. Which choices describe that promise?"
+  ],
+  "brandTone": [
+    "How would you like your business to sound to customers?",
+    "Tone is the personality customers hear in your emails, website and conversations. Select all that apply.",
+    "“We’re glad you’re here!” sounds warm and welcoming.",
+    "Imagine greeting a new customer. Would you say “Thank you for contacting us” or “Hi, we’re happy to help”? Choose the styles that feel natural."
+  ],
+  "preferredName": [
+    "What name would you like to use?",
+    "Enter your first choice so you can check it later.",
+    "Harbor Office Services.",
+    "Try saying the name aloud. Can a customer repeat and spell it?"
+  ],
+  "altName1": [
+    "What is your second choice?",
+    "A backup name gives you another option if your first choice is taken.",
+    "Harbor Administrative Services.",
+    "Try describing the main service in a different way."
+  ],
+  "altName2": [
+    "Do you have another name in mind?",
+    "A third choice can help if both earlier names are unavailable.",
+    "Bayside Office Support.",
+    "Try combining a location with the service you offer."
+  ],
+  "domainIdeas": [
+    "What website addresses would you consider?",
+    "A domain is the address people type to reach your website.",
+    "harboroffice.example",
+    "Try a short version of your business name without spaces. Availability is checked separately."
+  ],
+  "entityType": [
+    "How is your business set up legally?",
+    "This is the business structure shown on your formation records.",
+    "LLC means limited liability company.",
+    "Check your registration documents. If you are still deciding, leave this open for professional guidance."
+  ],
+  "memberCount": [
+    "How many people own the business?",
+    "Count owners so you can plan who shares decisions.",
+    "Two business partners would choose 2.",
+    "Check the ownership agreement. Leave this blank if ownership does not apply."
+  ],
+  "registeredAgent": [
+    "Who will receive official legal notices?",
+    "A registered agent is the person or service designated to receive these notices.",
+    "A registered agent service, address to confirm.",
+    "Check your filing records for the agent’s name and designated address. Mark anything still undecided."
+  ],
+  "neededDocs": [
+    "Which documents do you already have?",
+    "List the records you can find today to avoid duplicating work.",
+    "Business plan and logo.",
+    "Look through your business folders and email. List document names only."
+  ],
+  "missingDocs": [
+    "Which documents do you still need?",
+    "List anything you need to create or locate.",
+    "Client agreement and invoice template.",
+    "Walk through your first sale. What would you need to send the customer?"
+  ],
+  "sunbizSearchDone": [
+    "Have you looked up the name on Sunbiz?",
+    "Sunbiz is Florida’s business registry. A search helps identify similar names.",
+    "Choose Yes if you already searched.",
+    "If you only searched the web, choose No. A registry search alone does not confirm approval."
+  ],
+  "conflicts": [
+    "What similar names, if any, did you find?",
+    "Record possible matches so you can compare your options.",
+    "Harbor Office Support appeared in the results.",
+    "Note the spelling and status of close matches. If there were none, say so."
+  ],
+  "finalNameChoice": [
+    "Which name have you chosen?",
+    "Enter the exact spelling you plan to use consistently.",
+    "Harbor Office Services LLC.",
+    "Compare the names on your records before deciding. You can return later."
+  ],
+  "structureRationale": [
+    "Why did you choose this business structure?",
+    "Select all reasons that influenced your decision. If unsure, use the guidance below.",
+    "We want a board to guide our organization.",
+    "Think about who will own the business and who will make decisions."
+  ],
+  "ownershipSplit": [
+    "How is ownership divided?",
+    "Enter each owner’s share if more than one person owns the business.",
+    "60% and 40%.",
+    "Use the agreed percentages and check that they add up to 100%."
+  ],
+  "managementModel": [
+    "Who will manage the organization?",
+    "This describes how the organization is run.",
+    "An appointed manager might handle staff and scheduling.",
+    "Check your agreement for whether owners, appointed managers or a board lead the organization."
+  ],
+  "filingAddress": [
+    "What is your main business address?",
+    "Record the principal location for your Florida filing plan.",
+    "Street, suite, city, state and ZIP code.",
+    "Check your business records. Keep this separate from an address used only for mail."
+  ],
+  "mailingAddress": [
+    "Where should business mail go?",
+    "Enter a different address if you receive mail elsewhere.",
+    "A business mailbox in Miami.",
+    "Think about where you regularly collect official letters."
+  ],
+  "officerMembers": [
+    "Who holds a leadership role?",
+    "List names and roles so you can prepare your records.",
+    "Jordan Lee, director.",
+    "Use the names and titles in your current agreement or meeting minutes."
+  ],
+  "responsibleParty": [
+    "Who is the responsible party for the EIN application?",
+    "An EIN is a federal employer identification number. This question asks who controls the organization.",
+    "The owner’s full name.",
+    "Check the application instructions with your adviser if several people share control. Enter a name only."
+  ],
+  "responsiblePartyId": [
+    "Is the responsible person’s identification on file?",
+    "Record only whether it is ready. Never enter an identification number here.",
+    "On file or still needed.",
+    "Check your secure records separately. Do not paste Social Security numbers or tax IDs."
+  ],
+  "businessStartDate": [
+    "When did you start or plan to start?",
+    "This date helps organize your business timeline.",
+    "03/15/2027",
+    "Check your records or enter a planned date using month/day/year."
+  ],
+  "einNotes": [
+    "What still needs attention for your EIN?",
+    "Use this space to track questions or delays with your federal business ID.",
+    "Waiting for a confirmation letter.",
+    "Note your next action without including any ID numbers."
+  ],
+  "countyCity": [
+    "Where do you mainly operate?",
+    "Your location helps you identify which local offices to contact.",
+    "Miami Gardens, Miami-Dade County.",
+    "Start with the city and county where you usually do business."
+  ],
+  "salesTax": [
+    "Do you need to register for sales tax?",
+    "This tracks whether you have confirmed what applies to your sales.",
+    "Choose Not sure if you are still checking.",
+    "List what you sell and where. Confirm with your state tax office or adviser before choosing Yes or No."
+  ],
+  "taxNotes": [
+    "What tax or registration questions remain?",
+    "Keep track of what you need to confirm.",
+    "Ask about online sales.",
+    "Write down one question and who can answer it. Leave out tax ID numbers."
+  ],
+  "bankPlan": [
+    "What is your business banking plan?",
+    "Describe how you will handle business funds.",
+    "Compare two banks for a business checking account.",
+    "Think about fees, deposits and online access. Never enter account numbers."
+  ],
+  "paymentTools": [
+    "How will customers pay you?",
+    "List the methods or services you want to accept.",
+    "PayPal, Square or checks.",
+    "Consider whether customers pay online, in person or by invoice."
+  ],
+  "bookkeeping": [
+    "How will you track income and expenses?",
+    "Bookkeeping means recording money coming in and going out.",
+    "Choose Excel-based if you use an Excel spreadsheet.",
+    "Choose the tool you or your bookkeeper will update regularly."
+  ],
+  "licensesNeeded": [
+    "Which licenses or permits are you checking?",
+    "List permissions or qualifications you need to investigate.",
+    "Check whether a local permit applies.",
+    "Start with your activity and location. Ask the relevant licensing office what applies."
+  ],
+  "insurance": [
+    "What insurance do you want to explore?",
+    "List the risks you want to discuss with an insurance professional.",
+    "Coverage for business equipment.",
+    "Think about what could interrupt your work or damage your property."
+  ],
+  "complianceNotes": [
+    "What ongoing obligations should you track?",
+    "Compliance means keeping up with rules, renewals and reporting.",
+    "Confirm the license renewal date.",
+    "Look at your latest notices and record the next date to verify."
+  ],
+  "emailDomain": [
+    "What email address would you like for work?",
+    "A business email can use your website’s domain so people recognize you.",
+    "hello@harboroffice.example",
+    "Choose a mailbox name such as hello or support. Leave out passwords."
+  ],
+  "websitePlan": [
+    "What should visitors do on your website?",
+    "The main action helps you plan your pages.",
+    "Book a consultation.",
+    "Pick one thing you want a first-time visitor to do before leaving."
+  ],
+  "crmPlan": [
+    "How will you track customers and follow-ups?",
+    "A customer relationship management system (CRM) organizes contacts and next steps.",
+    "A spreadsheet with inquiry dates and reminders.",
+    "Think about how you will remember whom to contact next. List tools only."
+  ],
+  "milestones": [
+    "Your own milestones (optional)",
+    "A milestone is a result you can check off.",
+    "Launch the website by March 1.",
+    "Choose a result you can see or count and give it a target date."
+  ],
+  "first90Days": [
+    "Additional plan notes (optional)",
+    "Break your goals into manageable actions.",
+    "Month one, prepare offers. Month two, launch. Month three, review sales.",
+    "Work backward from your most important goal and list one action for each month."
+  ],
+  "supportCadence": [
+    "How often would you like support?",
+    "Choose how frequently you would like a check-in.",
+    "Bi-weekly means every two weeks here.",
+    "Consider how often you expect questions and how much time you can set aside."
+  ]
+};
+function setupStats(read,applicable){
+ const result={missing:[],answered:0,excluded:0};
+ steps.forEach((step,i)=>Object.entries(step.fields).forEach(([tab,fields])=>fields.forEach(f=>{
+  if(!applicable(f,i)){result.excluded++;return}
+  const v=String(read(f.id,i)??'').trim();
+  if(v&&v!=='Select…')result.answered++;
+  else result.missing.push({i,tab,id:f.id,guide:wizardGuide[f.id]});
+ })));
+ return result;
+}
+function reviewCard(root,stats,visits,edit,home){
+ const add=(p,tag,text)=>{const e=document.createElement(tag);e.textContent=text;p.append(e);return e};
+ const button=(p,title,fn,primary=false)=>{
+  const b=add(p,'button',title);b.type='button';b.onclick=fn;
+  b.style.cssText='display:block;width:100%;text-align:left;cursor:pointer;padding:13px 16px;border:1px solid #806c43;border-radius:10px;white-space:normal;height:auto;margin:9px 0;font:600 15px/1.4 system-ui;background:'+(primary?'#f2cf78;color:#171717':'#192233;color:#fff');
+ };
+ root.style.cssText='background:#111722;color:#fcf8ed;text-align:left;line-height:1.5;border:1px solid #695738;border-radius:18px;padding:clamp(14px,3vw,28px);margin:14px 0;overflow-wrap:anywhere';
+ const title=add(root,'h2','Setup Review & Completion Summary');
+ title.tabIndex=-1;
+ add(root,'p','You can open your dashboard now. Any unanswered questions will stay on your review list, including optional ones.');
+ const grid=add(root,'div','');
+ grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px';
+ for(const [n,label] of [[visits+'/10','Sections visited'],[stats.answered,'Answered'],[stats.missing.length,'Unanswered'],[stats.excluded,'Not applicable']]){
+  const tile=add(grid,'div','');tile.style.cssText='background:#20293b;padding:12px;border-radius:10px';
+  add(tile,'strong',n).style.cssText='display:block;font:28px Georgia;color:#f2cf78';add(tile,'span',label);
+ }
+ add(root,'p','Visiting a section does not mean every question was answered. Questions hidden by your earlier choices are excluded.');
+ button(root,'Continue to My Dashboard',home,true);
+ if(stats.missing.length){
+  const list=document.createElement('div');
+  function reveal(help){
+   list.replaceChildren();let section=-1;
+   for(const q of stats.missing){
+    if(section!==q.i){section=q.i;add(list,'h3',(section+1)+'. '+steps[section].title)}
+    const [question,why,example,hint]=q.guide;
+    if(help){add(list,'strong',question);add(list,'p',why+' Example — '+example);add(list,'p',hint)}
+    button(list,help?'Answer this question':question,()=>edit(q));
+   }
+   list.tabIndex=-1;list.focus({preventScroll:true});list.scrollIntoView({block:'start'});
+  }
+  button(root,'Complete Missing Information',()=>reveal(false));
+  button(root,'Help Me Complete My Setup',()=>reveal(true));
+  root.append(list);
+ }else add(root,'p','All applicable questions have answers.');
+ title.focus({preventScroll:true});root.scrollIntoView({block:'start'});
+}
+
+function tourStats(){
+ const f=s.fields,ctx=ownershipContext(f.entityType,f.memberCount);
+ return setupStats(id=>f[id],({id})=>id==='conflicts'?f.sunbizSearchDone==='Yes':id==='memberCount'?ctx.askCount:id==='ownershipSplit'?ctx.multiple:true);
+}
+function tourReview(){
+ start();show('<small>LAAP Suite™ · Setup</small><section id="review"></section>');
+ reviewCard($('review'),tourStats(),s.visits?.length||0,q=>wizard(q.i,q.id,true),()=>{s.finished=true;dashboard()});
+}
+function wizard(i,focus,fromReview=false){
+ if(i==null)return tourReview();
+ s.visits??=[];if(!s.visits.includes(i))s.visits.push(i);
+
  start();step=i;const t=steps[i],fields=Object.values(t.fields).flat();
  function collect(){
    fields.forEach(f=>s.fields[f.id]=$(f.id).value);
@@ -477,7 +795,13 @@ function wizard(i,focus){
  }
  show('<small>Setup / '+(i+1)+' of 10 • '+esc(s.track)+'</small><h1>'+esc(t.title)+'</h1><p>'+esc(t.desc)+'</p><p>For an existing organization, record completed work or skip items that do not apply. Florida-specific steps apply only in Florida. Omit personal IDs and account numbers.</p><select aria-label="Jump to step" id=jump>'+steps.map((x,n)=>'<option value="'+n+'" '+(i===n?'selected':'')+'>'+(n+1)+' · '+esc(x.title)+'</option>').join('')+'</select>'+fields.map(f=>{
  const v=esc(s.fields[f.id]);return '<label>'+esc(f.label)+(f.type==='select'?'<select id="'+f.id+'">'+f.options.map(x=>'<option '+(s.fields[f.id]===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':f.type==='textarea'?'<textarea id="'+f.id+'">'+v+'</textarea>':'<input id="'+f.id+'" value="'+v+'">')+'</label>'
- }).join('')+btn(s.done.length===10?'Save & return to dashboard':s.done.length===9&&!s.done.includes(i)?'Finish & view dashboard':'Save & continue',async()=>{collect();if(!s.done.includes(i))s.done.push(i);await save();s.done.length===10?dashboard():wizard(next())},'primary')+(s.done.length===10?'':btn('Save & return',async()=>{collect();await save();dashboard()})+btn('Skip for now',()=>wizard((i+1)%10)))) 
+ }).join('')+btn(fromReview?'Save & return to summary':s.finished?'Save & return to dashboard':i===9||s.done.length===9&&!s.done.includes(i)?'Review my setup':'Save & continue',async()=>{
+  collect();if(!s.done.includes(i))s.done.push(i);await save();
+  if(fromReview)return tourReview();
+  if(s.finished)return dashboard();
+  if(i===9||s.done.length===10)return tourReview();
+  wizard(i+1)
+ },'primary')+(s.finished||fromReview?'':btn(i===9?'Save & review':'Save & return',async()=>{collect();await save();i===9?tourReview():dashboard()})+btn('Skip for now',async()=>{collect();await save();i===9?tourReview():wizard(i+1)})))
  if(i===9){
    const host=document.createElement('section');$('jump').after(host);
    actionPlan(host,k=>s.fields[k],v=>s.fields.actionPlan=v,s.fields.actionPlan,m.tier);
@@ -521,31 +845,24 @@ function wizard(i,focus){
    search.addEventListener('change',updateResults);
    updateResults();
  }
- if(s.done.length===10 && i!==9){
-   const back=document.createElement('button');back.textContent='Save & return to dashboard';back.className='primary';
-   back.onclick=()=>{collect();dashboard()};$('jump').before(back);
+ if((fromReview||s.finished) && i!==9){
+   const back=document.createElement('button');back.textContent=fromReview?'Save & return to summary':'Save & return to dashboard';back.className='primary';
+   back.onclick=()=>{collect();fromReview?tourReview():dashboard()};$('jump').before(back);
  }
  if(typeof focus==='string')$(focus)?.focus();
  if(typeof focus==='number')focusPlan($('jump').nextElementSibling,focus);
- $('jump').onchange=async e=>{collect();try{await save();wizard(Number(e.target.value))}catch(err){$('error').textContent=err.message}}
+ $('jump').onchange=async e=>{collect();try{await save();wizard(Number(e.target.value),undefined,fromReview)}catch(err){$('error').textContent=err.message}}
 }
 function dashboard(){
  start();const names=practice?Object.keys(sampleFiles):m.files;
- show(nav()+'<h1>'+esc(s.fields.preferredName||m.name+'’s workspace')+'</h1><small>'+esc(m.tier)+' • '+esc(s.track)+'</small><div id="home"></div><article class=gold>'+(s.done.length===10?'':'<h2>'+s.done.length+' of 10 setup steps reviewed</h2><progress max=10 value="'+s.done.length+'"></progress>'+btn('Continue setup',()=>wizard(next()),'primary'))+'<a target=_blank rel=noopener href="https://scintillating-fairy.netlify.app/business-tools">Business tools ↗</a></article><div class=grid><article><h2>Compliance calendar</h2><p>Add verified dates. No automatic deadlines or alerts.</p>'+s.tasks.map((x,i)=>'<p>'+esc(x.date)+' · '+esc(x.title)+' '+btn(x.done?'Reopen':'Complete',async()=>{x.done=!x.done;await save();dashboard()})+'</p>').join('')+'<label>Task<input id=task></label><label>Due date<input type=date id=due></label>'+btn('Add deadline',async()=>{if(!$('task').value.trim()||!$('due').value)throw Error('Enter a task and date.');s.tasks.push({date:$('due').value,title:$('task').value});s.tasks.sort((a,b)=>a.date.localeCompare(b.date));await save();dashboard()})+'</article><article><h2>Digital file cabinet</h2>'+btn('Open 90-day plan',()=>wizard(9))+'<p>PDF, TXT, JPG or PNG • Up to 1 MB each. Use simple filenames.</p>'+names.map(file=>'<p>'+esc(file)+'<br>'+btn('Download',async()=>{const data=practice?sampleFiles[file]:(await api('download',{file})).data;const a=document.createElement('a');a.download=file;a.href='data:application/octet-stream;base64,'+data;a.click()})+btn('Delete',async()=>{if(!confirm('Delete this file?'))return;if(practice)delete sampleFiles[file];else m=await api('delete',{file});dashboard()})+'</p>').join('')+'<input aria-label="Choose file" type=file id=file>'+btn('Save document',async()=>{const f=$('file').files[0];if(!f||!f.size||f.size>1000000||!/^[a-zA-Z0-9 _-]{1,80}\.(pdf|jpg|jpeg|png|txt)$/i.test(f.name)||names.includes(f.name))throw Error('Select a supported file with a unique name under 1 MB.');const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});if(practice)sampleFiles[f.name]=data;else m=await api('upload',{file:f.name,data});dashboard()})+'</article></div><article><h2>Support request</h2><p>Your latest request appears in the owner workspace. Replace it to update the request.</p><textarea aria-label="Support request" maxlength=1000 id=support>'+esc(s.support)+'</textarea>'+btn('Save request',async()=>{s.support=$('support').value;await save();dashboard()})+'</article>'+(practice?btn('View sample owner dashboard',()=>owner([{name:m.name,tier:m.tier,completed:s.done.length,track:s.track,support:s.support,agents:s.consultations,activity:practiceActivity()}]),'primary'):'<a href="https://www.paypal.com/myaccount/autopay/" rel=noopener target=_blank>Manage billing in PayPal</a>'))
- if(s.done.length===10)customerHome($('home'),k=>s.fields[k],m.tier,(i,tab,key)=>wizard(i,key),i=>wizard(9,i));
+ show(nav()+'<h1>'+esc(s.fields.preferredName||m.name+'’s workspace')+'</h1><small>'+esc(m.tier)+' • '+esc(s.track)+'</small><div id="home"></div><article class=gold>'+(s.finished?'':'<h2>'+s.done.length+' of 10 setup steps reviewed</h2><progress max=10 value="'+s.done.length+'"></progress>'+btn('Continue setup',()=>wizard(next()),'primary'))+'<a target=_blank rel=noopener href="https://scintillating-fairy.netlify.app/business-tools">Business tools ↗</a></article><div class=grid><article><h2>Compliance calendar</h2><p>Add verified dates. No automatic deadlines or alerts.</p>'+s.tasks.map((x,i)=>'<p>'+esc(x.date)+' · '+esc(x.title)+' '+btn(x.done?'Reopen':'Complete',async()=>{x.done=!x.done;await save();dashboard()})+'</p>').join('')+'<label>Task<input id=task></label><label>Due date<input type=date id=due></label>'+btn('Add deadline',async()=>{if(!$('task').value.trim()||!$('due').value)throw Error('Enter a task and date.');s.tasks.push({date:$('due').value,title:$('task').value});s.tasks.sort((a,b)=>a.date.localeCompare(b.date));await save();dashboard()})+'</article><article><h2>Digital file cabinet</h2>'+btn('Open 90-day plan',()=>wizard(9))+'<p>PDF, TXT, JPG or PNG • Up to 1 MB each. Use simple filenames.</p>'+names.map(file=>'<p>'+esc(file)+'<br>'+btn('Download',async()=>{const data=practice?sampleFiles[file]:(await api('download',{file})).data;const a=document.createElement('a');a.download=file;a.href='data:application/octet-stream;base64,'+data;a.click()})+btn('Delete',async()=>{if(!confirm('Delete this file?'))return;if(practice)delete sampleFiles[file];else m=await api('delete',{file});dashboard()})+'</p>').join('')+'<input aria-label="Choose file" type=file id=file>'+btn('Save document',async()=>{const f=$('file').files[0];if(!f||!f.size||f.size>1000000||!/^[a-zA-Z0-9 _-]{1,80}\.(pdf|jpg|jpeg|png|txt)$/i.test(f.name)||names.includes(f.name))throw Error('Select a supported file with a unique name under 1 MB.');const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});if(practice)sampleFiles[f.name]=data;else m=await api('upload',{file:f.name,data});dashboard()})+'</article></div><article><h2>Support request</h2><p>Your latest request appears in the owner workspace. Replace it to update the request.</p><textarea aria-label="Support request" maxlength=1000 id=support>'+esc(s.support)+'</textarea>'+btn('Save request',async()=>{s.support=$('support').value;await save();dashboard()})+'</article>'+(practice?btn('View sample owner dashboard',()=>owner([{name:m.name,tier:m.tier,completed:s.done.length,track:s.track,support:s.support,agents:s.consultations,activity:practiceActivity()}]),'primary'):'<a href="https://www.paypal.com/myaccount/autopay/" rel=noopener target=_blank>Manage billing in PayPal</a>'))
+ if(s.finished)customerHome($('home'),k=>s.fields[k],m.tier,(i,tab,key)=>wizard(i,key),i=>wizard(9,i));
 }
 function practiceActivity(){
- const f=s.fields,ctx=ownershipContext(f.entityType,f.memberCount);
- const relevant=steps.flatMap(step=>Object.values(step.fields).flat()).filter(({id})=>{
-  if(id==='conflicts')return f.sunbizSearchDone==='Yes';
-  if(id==='memberCount')return ctx.askCount;
-  if(id==='ownershipSplit')return ctx.multiple;
-  return true;
- });
- const answered=relevant.filter(({id})=>{const v=String(f[id]??'').trim();return v&&v!=='Select…'}).length;
+ const f=s.fields,stats=tourStats(),answered=stats.answered;
  const tasks=f.actionPlan?JSON.parse(f.actionPlan).tasks:[];
  const finished=tasks.filter(x=>x.done).length;
- return {assessment:answers.length,answered,blank:relevant.length-answered,previews:s.previews,files:Object.keys(sampleFiles).length,documents:s.reportCount||(tasks.length?1:0),plan:answers.length===8?1:0,items:tasks.length,finished,open:tasks.length-finished};
+ return {assessment:answers.length,answered,blank:stats.missing.length,previews:s.previews,files:Object.keys(sampleFiles).length,documents:s.reportCount||(tasks.length?1:0),plan:answers.length===8?1:0,items:tasks.length,finished,open:tasks.length-finished};
 }
 function owner(rows){
  start();
