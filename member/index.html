@@ -1,0 +1,252 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>LAAP Suite™ | Member workspace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1018;color:#fbf7ed;font:16px/1.55 system-ui;color-scheme:dark}header{border-bottom:1px solid #42392d;padding:18px 5%;display:flex;align-items:center;justify-content:space-between}header strong{font:26px Georgia;color:#f0cf83}main{max-width:960px;margin:auto;padding:30px 5% 80px}h1,h2{font:normal clamp(32px,5vw,50px)/1.1 Georgia;margin:15px 0}h2{font-size:26px}small,label{display:block;color:#e6c783;font-weight:600}small{text-transform:uppercase;letter-spacing:.12em;font-size:12px}p{color:#c5cad5;white-space:pre-wrap;overflow-wrap:anywhere}button,a{display:inline-block;cursor:pointer;padding:12px 16px;margin:5px 5px 5px 0;border-radius:9px;border:1px solid #574e3b;background:#181e2b;color:#f8ebcf;font:600 15px system-ui;text-decoration:none;max-width:100%}button:hover,a:hover{border-color:#ffdb88}button.primary{background:linear-gradient(120deg,#ffdf99,#c49b4e);color:#15130d}button:disabled{opacity:.55}article{background:#151b27;border:1px solid #373c47;border-radius:18px;margin:15px 0;padding:clamp(15px,3vw,28px);min-width:0;overflow-wrap:anywhere}.gold{border-color:#b99857;background:linear-gradient(145deg,#24211d,#131926)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.grid article{margin:0}.choice{display:block;width:100%;text-align:left;margin:12px 0;padding:17px}label{margin-top:12px}input,textarea,select{display:block;width:100%;font:16px system-ui;padding:12px;background:#0c1018;color:white;border:1px solid #555865;border-radius:8px;margin:6px 0 15px}textarea{min-height:90px}progress{width:100%;accent-color:#ddba6c}video{width:100%;max-height:265px;background:black;border-radius:10px}#notice{background:#f1d79a;color:#211b0e;padding:8px 5%;font-size:14px}#notice:empty{display:none}#error{color:#ffccab;position:sticky;top:0;background:#251715;z-index:2}#error:not(:empty){padding:15px}nav{display:flex;flex-wrap:wrap}button:focus-visible,a:focus-visible{outline:3px solid #fff} @media print{button,nav,header{display:none}*{color:black!important;background:white!important}}
+</style>
+<div id=notice></div><header><strong>LAAP Suite™</strong><div id=bar></div></header><main><div id=error role=alert></div><div id=app></div></main>
+<script>
+'use strict';
+const practice=false;
+const questions=[
+      {title:"Are important business documents scattered in different places?",help:"Think about formation records, EIN letters, agreements, licenses, and reports."},
+      {title:"Do deadlines, renewals, or compliance filings feel difficult to track?",help:"Choose the answer that best reflects your current situation."},
+      {title:"Do your daily administrative tasks need a clearer, repeatable workflow?",help:"Examples include follow-ups, records, intake, and recurring office tasks."},
+      {title:"Do you operate a ministry or nonprofit that needs organized governance support?",help:"This includes organizational records, structure, and administrative processes."},
+      {title:"Do you regularly need research before making business decisions?",help:"Examples include requirements, opportunities, vendors, or strategic information."},
+      {title:"Do you need help organizing business-structure information or document frameworks?",help:"LAAP provides administrative guidance; it does not replace legal counsel."},
+      {title:"Is legacy, succession, or continuity planning important to you now?",help:"Think about how your organization continues when leadership or ownership changes."},
+      {title:"Would you benefit from several specialists helping across your organization?",help:"Consider the amount of active, guided support you want each month."}
+    ];
+    const options=[
+      {label:"Not right now",detail:"This area is currently under control.",value:0},
+      {label:"Sometimes",detail:"I need help in this area occasionally.",value:1},
+      {label:"Yes, definitely",detail:"This is an active need for me.",value:2}
+    ];
+    function recommend(a){
+ const score=a.reduce((total,n)=>total+n,0);
+ const elite=a[5]===2||a[6]===2||score>=11;
+ const growth=score>=5||[1,2,3,4,7].some(i=>a[i]===2);
+ const plan=elite?'elite':growth?'growth':'builder';
+ const reasons=[
+ 'Organize formation records, agreements and licenses in one place.',
+ 'Plan for upcoming filings, renewals and deadlines.',
+ 'Create a repeatable process for intake, follow-ups and office tasks.',
+ 'Organize ministry or nonprofit governance records with Grace.',
+ 'Bring research into business decisions with Rex.',
+ 'Structure business documents and ownership information with Lex.',
+ 'Plan for succession and continuity with Nova.',
+ 'Coordinate support across several parts of your organization.'
+ ];
+ const needs=a.map((v,i)=>({i,v})).filter(x=>x.v).sort((x,y)=>y.v-x.v||[6,5,3,4,2,1,7,0].indexOf(x.i)-[6,5,3,4,2,1,7,0].indexOf(y.i));
+ return {plan,needs,reasons,score};
+}
+    const steps = [
+  {
+    title: "Business Concept & Vision",
+    desc: "Capture the core purpose, audience, services, and Florida context.",
+    tabs: [
+      { id: "concept", label: "Concept" },
+      { id: "name", label: "Name & Sunbiz" },
+      { id: "structure", label: "Structure" },
+      { id: "documents", label: "Documents" }
+    ],
+    fields: {
+      concept: [
+        { id:"businessConcept", label:"Working Business Idea or Concept", type:"textarea", help:"Plain-language summary of the business." },
+        { id:"primaryAudience", label:"Who will you primarily serve?", type:"text", help:"Example: Florida-based churches, nonprofits, women-led service businesses." },
+        { id:"coreServices", label:"Core services or products", type:"textarea", help:"List the main services/offers you plan to provide." },
+        { id:"missionStatement", label:"Short mission statement", type:"textarea", help:"In one or two sentences, why does this business exist?" },
+        { id:"brandValues", label:"Values / Tone of the brand", type:"text", help:"Example: excellence, integrity, clarity, discretion, spiritual alignment." }
+      ],
+      name: [
+        { id:"preferredName", label:"Preferred Business Name (Option 1)", type:"text" },
+        { id:"altName1", label:"Alternate Name (Option 2)", type:"text" },
+        { id:"altName2", label:"Alternate Name (Option 3)", type:"text" },
+        { id:"domainIdeas", label:"Domain ideas", type:"textarea", help:"List domain options you would consider." }
+      ],
+      structure: [
+        { id:"entityType", label:"Entity type", type:"select", options:["Select…","LLC","Corporation","Nonprofit","Sole Proprietor"], help:"If unsure, decide after risk/tax context review." },
+        { id:"memberCount", label:"How many owners/members?", type:"select", options:["Select…","1","2","3+"] },
+        { id:"registeredAgent", label:"Registered agent plan", type:"textarea", help:"Who will be the registered agent and what address will be used?" }
+      ],
+      documents: [
+        { id:"neededDocs", label:"Documents you already have", type:"textarea", help:"Example: logo, EIN letter, operating agreement, brand kit, business plan." },
+        { id:"missingDocs", label:"Documents you still need", type:"textarea", help:"Example: intake form, invoice template, SOPs, service agreement." }
+      ]
+    }
+  },
+  {
+    title: "Name & Sunbiz Check",
+    desc: "Validate naming options and define Florida Sunbiz search actions.",
+    tabs: [{id:"main", label:"Name Check"}],
+    fields: {
+      main: [
+        { id:"sunbizSearchDone", label:"Have you checked Sunbiz for name availability?", type:"select", options:["Select…","Yes","No"] },
+        { id:"conflicts", label:"If conflicts found, what were they?", type:"textarea" },
+        { id:"finalNameChoice", label:"Final name choice (if decided)", type:"text" }
+      ]
+    }
+  },
+  {
+    title: "Structure Selection",
+    desc: "Confirm LLC/Corp/Nonprofit selection logic and ownership model.",
+    tabs: [{id:"main", label:"Structure"}],
+    fields: {
+      main: [
+        { id:"structureRationale", label:"Why this structure?", type:"textarea" },
+        { id:"ownershipSplit", label:"Ownership split (if multiple)", type:"text", help:"Example: 50/50 or 60/40" },
+        { id:"managementModel", label:"Management model", type:"select", options:["Select…","Member-managed","Manager-managed","Board-led (nonprofit)"] }
+      ]
+    }
+  },
+  {
+    title: "Articles on Sunbiz",
+    desc: "Prepare filing details and compliance inputs for formation.",
+    tabs: [{id:"main", label:"Filing"}],
+    fields: {
+      main: [
+        { id:"filingAddress", label:"Filing address (Florida)", type:"text" },
+        { id:"mailingAddress", label:"Mailing address (if different)", type:"text" },
+        { id:"officerMembers", label:"Officers/Members/Directors list", type:"textarea" }
+      ]
+    }
+  },
+  {
+    title: "EIN / SS-4 Package",
+    desc: "Collect details needed for EIN application and banking prep.",
+    tabs: [{id:"main", label:"EIN"}],
+    fields: {
+      main: [
+        { id:"responsibleParty", label:"Responsible party name", type:"text" },
+        { id:"responsiblePartyId", label:"Responsible party identifier (do not paste full SSN)", type:"text", help:"For safety: note 'on file' instead of entering sensitive data here." },
+        { id:"businessStartDate", label:"Planned start date", type:"text", help:"mm/dd/yyyy" },
+        { id:"einNotes", label:"Notes / constraints", type:"textarea" }
+      ]
+    }
+  },
+  {
+    title: "State & Local Tax",
+    desc: "Register state/county requirements and basic tax posture.",
+    tabs: [{id:"main", label:"Tax"}],
+    fields: {
+      main: [
+        { id:"countyCity", label:"Primary operating City/County", type:"text" },
+        { id:"salesTax", label:"Do you need sales tax registration?", type:"select", options:["Select…","Yes","No","Not sure"] },
+        { id:"taxNotes", label:"Tax/registration notes", type:"textarea" }
+      ]
+    }
+  },
+  {
+    title: "Bank & Money Flow",
+    desc: "Define banking, payments, bookkeeping, and reporting flow.",
+    tabs: [{id:"main", label:"Money Flow"}],
+    fields: {
+      main: [
+        { id:"bankPlan", label:"Bank account plan", type:"textarea" },
+        { id:"paymentTools", label:"Payment tools", type:"text", help:"Example: Stripe, Square, Zelle, PayPal" },
+        { id:"bookkeeping", label:"Bookkeeping approach", type:"select", options:["Select…","QuickBooks","Wave","Excel-based","Other"] }
+      ]
+    }
+  },
+  {
+    title: "Licensing & Compliance",
+    desc: "Capture industry credentials, local licensing, and compliance needs.",
+    tabs: [{id:"main", label:"Compliance"}],
+    fields: {
+      main: [
+        { id:"licensesNeeded", label:"Licenses/credentials needed", type:"textarea" },
+        { id:"insurance", label:"Insurance needs", type:"textarea" },
+        { id:"complianceNotes", label:"Compliance notes", type:"textarea" }
+      ]
+    }
+  },
+  {
+    title: "Digital Infrastructure",
+    desc: "Define email, website, folders, CRM, and automation tools.",
+    tabs: [{id:"main", label:"Infrastructure"}],
+    fields: {
+      main: [
+        { id:"emailDomain", label:"Business email/domain plan", type:"textarea" },
+        { id:"websitePlan", label:"Website plan", type:"textarea" },
+        { id:"crmPlan", label:"CRM / pipeline plan", type:"textarea" }
+      ]
+    }
+  },
+  {
+    title: "Launch & Next 90 Days",
+    desc: "Milestones, deliverables, and cadence for the first 90 days.",
+    tabs: [{id:"main", label:"Launch"}],
+    fields: {
+      main: [
+        { id:"milestones", label:"Key milestones", type:"textarea" },
+        { id:"first90Days", label:"First 90-day plan", type:"textarea" },
+        { id:"supportCadence", label:"Support cadence", type:"select", options:["Select…","Weekly","Bi-weekly","Monthly"] }
+      ]
+    }
+  }
+];
+
+
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const team=['Francis','Aria','Grace','Rex','Lex','Nova'],roles=['Formation & compliance','Administrative operations','Ministry & nonprofit','Research planning','Document organization','Legacy & succession'],price={Builder:79,Growth:149,Elite:199},count={Builder:0,Growth:4,Elite:6};
+let m={},s={},answers=[],step=0,actions=[],sampleFiles={},busy=false;
+function btn(title,fn,cl=''){return '<button class="'+cl+'" data-n="'+(actions.push(fn)-1)+'">'+esc(title)+'</button>'}
+function start(){actions=[];$('error').textContent='';$('bar').innerHTML=practice?btn('Restart tour',()=>{if(confirm('Clear this practice session?'))location.reload()}):btn('Sign out',async()=>{await api('logout');location.replace('/member/')})}
+function show(html){$('app').innerHTML=html;window.scrollTo(0,0)}
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-n]');if(!b||busy)return;busy=true;b.disabled=true;$('error').textContent='';try{await actions[+b.dataset.n]()}catch(err){$('error').textContent=err.message}finally{busy=false;b.disabled=false}});
+async function api(action,values={}){
+ if(practice)throw Error('Practice mode is offline.');
+ const r=await fetch('/.netlify/functions/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...values})});const data=await r.json();if(!r.ok)throw Error(data.error||'Please sign in again.');return data
+}
+async function save(){if(!practice)await api('save',{state:s})}
+function quiz(){
+ start();const i=answers.length;
+ if(i===8){
+ const r=recommend(answers),tier=Object.keys(price).find(t=>t.toLowerCase()===r.plan);
+ show('<small>02 / Recommendation</small><article class=gold><small>Recommended for you</small><h1>LAAP '+tier+'</h1><h2>$'+price[tier]+' / month</h2>'+r.needs.slice(0,3).map(x=>'<p>'+esc(r.reasons[x.i])+'</p>').join('')+btn('Simulate '+tier+' approval',()=>demo(tier),'primary')+'</article>'+plans());return}
+ show('<small>01 / Free assessment • '+(i+1)+' of 8</small><progress max=8 value="'+i+'"></progress><h1>'+esc(questions[i].title)+'</h1><p>'+esc(questions[i].help)+'</p>'+options.map(o=>btn(o.label,()=>{answers.push(o.value);quiz()},'choice')).join('')+(i?btn('Back',()=>{answers.pop();quiz()}):'')+'<details><summary>Skip to a sample membership</summary>'+plans()+'</details>')
+}
+function plans(){return Object.keys(price).map(t=>btn(t+' · $'+price[t],()=>demo(t))).join('')}
+function demo(tier){
+ m={tier,name:'Jennifer'};s={fields:{},track:'New business',done:[],tasks:[],support:''};sampleFiles={};start();
+ show('<small>03 / Simulated checkout</small><h1>Confirm your email</h1><article>Practice membership • '+tier+'<p>In the connected experience a one-time code goes to the subscriber’s PayPal email. No payment or email is sent here.</p>'+btn('Simulate verified email',welcome,'primary')+'</article>')
+}
+function login(code=false){
+ start();$('bar').innerHTML='';
+ show('<small>Member access</small><h1>'+ (code?'Check your PayPal email':'Access your membership')+'</h1><p>'+(code?'Enter your one-time code within ten minutes.':'Use the subscription ID from your PayPal confirmation. We will email a verification code. No additional payment is needed.')+'</p><label>'+(code?'Sign-in code':'Subscription ID')+'<input id=credential autocomplete="one-time-code"></label>'+btn(code?'Verify and continue':'Email my code',async()=>{if(code){m=await api('confirm',{code:$('credential').value});enter()}else{await api('start',{id:$('credential').value});login(true)}},'primary')+(code?btn('Start again',()=>login()):btn('Owner sign-in',async()=>{await api('start',{id:'OWNER'});login(true)}))+'<a href="https://lafariesmortimerllc.com/contact">Contact support</a>');
+ if(!code)$('credential').value=localStorage.getItem('laapSubscriptionID')||''
+}
+function enter(){if(m.owner)return owner(m.rows);s=m.state;welcome()}
+function welcome(){
+ start();show('<small>04 / '+esc(m.tier)+' membership • '+(practice?'Sample':'Active')+'</small><h1>Welcome, '+esc(m.name)+'.</h1><p>Start with your organization, then choose what you need help with.</p><article class=gold><small>LAAP '+m.tier+'</small><h2>$'+price[m.tier]+' per month</h2>'+count[m.tier]+' AI specialists included · '+s.done.length+' of 10 setup steps reviewed<p>'+esc(m.welcome)+'</p><label>Which description fits best?<select id=track>'+['New business','Existing business','Nonprofit','Ministry'].map(t=>'<option '+(t===s.track?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+btn('Continue',async()=>{s.track=$('track').value;await save();count[m.tier]?agents():wizard(next())},'primary')+btn('My dashboard',async()=>{s.track=$('track').value;await save();dashboard()})+'</article>'+(practice?'<details><summary>Preview Aria’s welcome email</summary><article>Welcome to LAAP Suite™<p>Hello Jennifer,\n\nYour '+m.tier+' membership is active. Open your member workspace to set up your business profile and review your next steps.\n\nWarm regards,\nAria\nAI Administrative Operations Assistant\nLaFaries Mortimer LLC</p></article></details>':''))
+}
+function next(){return (s.track==='Existing business'?[7,8,9,0,1,2,3,4,5,6]:[0,1,2,3,4,5,6,7,8,9]).find(i=>!s.done.includes(i))??0}
+function nav(){return '<nav>'+btn('Dashboard',dashboard)+btn('Business profile',welcome)+btn('Setup',()=>wizard(next()))+(count[m.tier]?btn('AI team',agents):'')+'</nav>'}
+function agents(){
+ start();show(nav()+'<h1>Meet your AI team</h1>'+btn('Begin my setup',()=>wizard(next()),'primary')+'<div class=grid>'+team.slice(0,count[m.tier]).map((name,i)=>{
+ const src='https://laaplm.netlify.app/assets/video/agents/'+name.toLowerCase();
+ return '<article><video controls playsinline preload=none poster="'+src+'.jpg" src="'+src+'.mp4"></video><h2>'+name+'</h2><p>'+roles[i]+'</p>'+btn('Ask '+name,()=>ask(i))+'</article>'
+ }).join('')+'</div>')
+}
+function ask(i){
+ start();show(nav()+'<h1>'+team[i]+'</h1><small>AI assistant • '+roles[i]+'</small><p>Each question is independent. Omit confidential details. Review responses before acting.</p><label>Your question<textarea id=q maxlength=2000></textarea></label>'+btn(practice?'Show sample response':'Send to AI',async()=>{
+ $('response').textContent=practice?['Start by confirming your entity type and state.','List your recurring tasks and assign a person to each one.','Gather the board agenda, prior minutes and attendance list.','Define your decision and the sources you need to check.','List the parties, purpose and effective date for review.','Identify who will maintain your key records.'][i]:(await api('chat',{agent:team[i],question:$('q').value})).answer
+ },'primary')+'<p id=response aria-live=polite></p>')
+}
+function wizard(i){
+ start();step=i;const t=steps[i],fields=Object.values(t.fields).flat();
+ function collect(){fields.forEach(f=>s.fields[f.id]=$(f.id).value)}
+ show('<small>Setup / '+(i+1)+' of 10 • '+esc(s.track)+'</small><h1>'+esc(t.title)+'</h1><p>'+esc(t.desc)+'</p><p>For an existing organization, record completed work or skip items that do not apply. Florida-specific steps apply only in Florida. Omit personal IDs and account numbers.</p><select aria-label="Jump to step" id=jump>'+steps.map((x,n)=>'<option value="'+n+'" '+(i===n?'selected':'')+'>'+(n+1)+' · '+esc(x.title)+'</option>').join('')+'</select>'+fields.map(f=>{
+ const v=esc(s.fields[f.id]);return '<label>'+esc(f.label)+(f.type==='select'?'<select id="'+f.id+'">'+f.options.map(x=>'<option '+(s.fields[f.id]===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':f.type==='textarea'?'<textarea id="'+f.id+'">'+v+'</textarea>':'<input id="'+f.id+'" value="'+v+'">')+'</label>'
+ }).join('')+btn('Save & continue',async()=>{collect();if(!s.done.includes(i))s.done.push(i);await save();s.done.length===10?dashboard():wizard(next())},'primary')+btn('Save & return',async()=>{collect();await save();dashboard()})+btn('Skip for now',()=>wizard((i+1)%10))) 
+ $('jump').onchange=async e=>{collect();try{await save();wizard(Number(e.target.value))}catch(err){$('error').textContent=err.message}}
+}
+function dashboard(){
+ start();const names=practice?Object.keys(sampleFiles):m.files;
+ show(nav()+'<h1>'+esc(s.fields.preferredName||m.name+'’s workspace')+'</h1><small>'+esc(m.tier)+' • '+esc(s.track)+'</small><article class=gold><h2>'+s.done.length+' of 10 setup steps reviewed</h2><progress max=10 value="'+s.done.length+'"></progress>'+btn(s.done.length===10?'Review setup':'Continue setup',()=>wizard(next()),'primary')+'<a target=_blank rel=noopener href="https://scintillating-fairy.netlify.app/business-tools">Business tools ↗</a></article><div class=grid><article><h2>Compliance calendar</h2><p>Add verified dates. No automatic deadlines or alerts.</p>'+s.tasks.map((x,i)=>'<p>'+esc(x.date)+' · '+esc(x.title)+' '+btn(x.done?'Reopen':'Complete',async()=>{x.done=!x.done;await save();dashboard()})+'</p>').join('')+'<label>Task<input id=task></label><label>Due date<input type=date id=due></label>'+btn('Add deadline',async()=>{if(!$('task').value.trim()||!$('due').value)throw Error('Enter a task and date.');s.tasks.push({date:$('due').value,title:$('task').value});s.tasks.sort((a,b)=>a.date.localeCompare(b.date));await save();dashboard()})+'</article><article><h2>Digital file cabinet</h2><p>PDF, TXT, JPG or PNG • Up to 1 MB each. Use simple filenames.</p>'+names.map(file=>'<p>'+esc(file)+'<br>'+btn('Download',async()=>{const data=practice?sampleFiles[file]:(await api('download',{file})).data;const a=document.createElement('a');a.download=file;a.href='data:application/octet-stream;base64,'+data;a.click()})+btn('Delete',async()=>{if(!confirm('Delete this file?'))return;if(practice)delete sampleFiles[file];else m=await api('delete',{file});dashboard()})+'</p>').join('')+'<input aria-label="Choose file" type=file id=file>'+btn('Save document',async()=>{const f=$('file').files[0];if(!f||!f.size||f.size>1000000||!/^[a-zA-Z0-9 _-]{1,80}\.(pdf|jpg|jpeg|png|txt)$/i.test(f.name)||names.includes(f.name))throw Error('Select a supported file with a unique name under 1 MB.');const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});if(practice)sampleFiles[f.name]=data;else m=await api('upload',{file:f.name,data});dashboard()})+'</article></div><article><h2>Support request</h2><p>Your latest request appears in the owner workspace. Replace it to update the request.</p><textarea aria-label="Support request" maxlength=1000 id=support>'+esc(s.support)+'</textarea>'+btn('Save request',async()=>{s.support=$('support').value;await save();dashboard()})+'</article>'+(practice?btn('View sample owner dashboard',()=>owner([{name:m.name,tier:m.tier,completed:s.done.length,track:s.track,support:s.support,agents:{}}]),'primary'):'<a href="https://www.paypal.com/myaccount/autopay/" rel=noopener target=_blank>Manage billing in PayPal</a>'))
+}
+function owner(rows){
+ start();show('<small>Owner workspace • '+(practice?'Sample':'Last recorded activity')+'</small><h1>Member overview</h1><p>These are onboarding records. Check PayPal for current status, cancellations and revenue.</p>'+rows.map(r=>'<article><h2>'+esc(r.name)+' · '+esc(r.tier)+'</h2>'+esc(r.track)+' · '+esc(r.completed)+'/10 steps reviewed<p>'+esc(r.support||'No request')+'</p><small>AI questions • '+esc(Object.values(r.agents||{}).reduce((n,x)=>n+x,0))+'</small><p>'+esc(r.updated)+'</p></article>').join('')+(practice?btn('Return to customer view',dashboard):btn('Refresh',async()=>owner((await api('load')).rows))))
+}
+if(practice){$('notice').textContent='Practice only • Use sample information. Nothing is charged, sent or saved after closing this page.';quiz()}
+else api('load').then(data=>{m=data;enter()}).catch(()=>login());
+</script></html>
