@@ -14,8 +14,8 @@ assert.equal(r.status,expected);cookie=r.headers.get('set-cookie')?.split(';')[0
 (async()=>{
 await call('load',{},403);await call('start',{id:'I-TEST00000001'});await call('confirm',{code:'invalid'},403);
 let r=await call('confirm',{code});assert.equal(r.tier,tier);assert(subject.startsWith('Welcome'));await call('confirm',{code},403);
-await call('chat',{agent:'Francis'},403);tier='Growth';await call('chat',{agent:'Lex'},403);await call('chat',{agent:'Aria'});tier='Elite';await call('chat',{agent:'Lex'});
-await call('save',{state:{track:'Ministry',done:[0],tasks:[],fields:{}}});
+await call('chat',{question:'Sample',agent:'Francis'},403);tier='Growth';await call('chat',{question:'Sample',agent:'Lex'},403);await call('chat',{question:'Sample',agent:'Aria'});tier='Elite';await call('chat',{question:'Sample',agent:'Lex'});
+await call('save',{state:{track:'Ministry',done:[0],tasks:[],fields:{businessConcept:'Sample',entityType:'Select…'}}});
 await call('upload',{file:'test.txt',data:'YWJj'});assert.equal((await call('download',{file:'test.txt'})).data,'YWJj');await call('delete',{file:'test.txt'});
-active=false;await call('load',{},403);await call('logout');await call('start',{id:'OWNER'});r=await call('confirm',{code});assert(r.owner&&r.rows[0].completed===1);await call('download',{file:'test.txt'},403);console.log('backend simulation passed')
+active=false;await call('load',{},403);await call('logout');await call('start',{id:'OWNER'});r=await call('confirm',{code});assert.equal(r.rows[0].activity.answered,1);assert.equal(r.rows[0].activity.files,0);assert(r.owner&&r.rows[0].completed===1);await call('download',{file:'test.txt'},403);console.log('backend simulation passed')
 })()
