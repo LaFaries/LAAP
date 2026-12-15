@@ -344,7 +344,7 @@
     <p class="security-note">
       Payments processed securely by PayPal. Your card details are
       never stored on our servers. By subscribing you agree to the
-      <a href="https://lafariesmortimerllc.com/services">Terms of Service</a>.
+      <a href="https://lafariesmortimerllc.com/terms">Terms of Service</a>.
     </p>
 
   </section>
@@ -369,12 +369,6 @@
     }
   })();
 
-  /* ── Pull subscriber profile from intake ── */
-  const profile = JSON.parse(
-    localStorage.getItem("laap_profile_full") || "{}"
-  );
-
-  /* ── Status helpers ── */
   function showStatus(id) {
     ["statusLoading","statusSuccess","statusError"].forEach(s => {
       document.getElementById(s).style.display = "none";
@@ -382,42 +376,37 @@
     if (id) document.getElementById(id).style.display = "block";
   }
 
-  /* ── Save subscriber to Notion ── */
-  async function saveToNotion(subscriptionID) {
+
+  async function activate(data,expectedTier,report) {
+    const id=data.subscriptionID;
+    report('loading','Checking your subscription and saving your account…');
+    document.querySelectorAll('[id^="paypal-"],#paypal-button-container').forEach(el=>el.hidden=true);
     try {
-      const res = await fetch("/.netlify/functions/contactHandler", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name:          profile.name  || "LAAP Subscriber",
-          fullName:      profile.name  || "LAAP Subscriber",
-          orgName:       profile.orgName || profile.name || "",
-          email:         profile.email  || "",
-          phone:         profile.phone  || "",
-          role:          profile.role   || "",
-          type:          profile.type   || "",
-          plan:          "LAAP Builder",
-          tier:          "full",
-          paypalOrderId: subscriptionID || ""
-        })
+      if(!id)throw Error();
+      const response=await fetch('/.netlify/functions/contactHandler',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({paypalOrderId:id,expectedTier}),signal:AbortSignal.timeout(25000)
       });
-
-      const result = await res.json();
-
-      if (result.success) {
-        console.log("Notion saved:", result.notionPageId);
-        return true;
-      } else {
-        console.error("Notion error:", result.error);
-        return false;
+      const record=await response.json();
+      if(!response.ok||!record.success||!record.notionPageId||record.tier!==expectedTier)throw Error();
+      localStorage.setItem('laapSubscriptionID',id);
+      localStorage.setItem('laap_tier',record.tier);
+      localStorage.setItem('laapUnlocked','true');
+      const params=new URLSearchParams({sub:id});
+      const draft=sessionStorage.getItem('laap_console_draft');
+      if(draft&&expectedTier==='Builder')params.set('draft',draft);
+      report('success',record.tier+' subscription verified. Opening your wizard…');
+      window.location.assign('https://scintillating-fairy.netlify.app/#'+params);
+    }catch{
+      const el=report('error','PayPal approval received. Setup is pending. Do not pay again. Retry setup or contact support.');
+      if(id){
+        const retry=document.createElement('button');
+        retry.textContent='Retry setup';
+        retry.onclick=()=>{retry.disabled=true;activate(data,expectedTier,report)};
+        el.append(' ',retry);
       }
-
-    } catch (err) {
-      console.error("contactHandler failed:", err.message);
-      return false;
     }
   }
-
   /* ── Render PayPal button ── */
   window.addEventListener("load", function() {
     paypal.Buttons({
@@ -435,33 +424,13 @@
         });
       },
 
-      onApprove: async function(data) {
-        showStatus("statusLoading");
-
-        localStorage.setItem("laap_tier", "full");
-        localStorage.setItem("laapUnlocked", "true");
-        localStorage.setItem("laapSubscriptionID", data.subscriptionID);
-
-        /* Get console draft — sessionStorage first, then localStorage */
-        const consoleDraft =
-          sessionStorage.getItem("laap_console_draft") ||
-          localStorage.getItem("laap_console_draft")   ||
-          "{}";
-
-        /* Save to Notion */
-        await saveToNotion(data.subscriptionID);
-
-        showStatus("statusSuccess");
-
-        /* Pass data to wizard via URL */
-        setTimeout(() => {
-          window.location.href =
-            `https://scintillating-fairy.netlify.app/wizard/` +
-            `?sub=${data.subscriptionID}` +
-            `&draft=${consoleDraft}`;
-        }, 2500);
-      },
-
+      onApprove:data=>activate(data,'Builder',(kind,msg)=>{
+        const id={loading:'statusLoading',success:'statusSuccess',error:'statusError'}[kind];
+        showStatus(id);
+        const el=document.getElementById(id);
+        el.textContent=msg;
+        return el;
+      }),
       onError: function(err) {
         console.error("PayPal error:", err);
         showStatus("statusError");
