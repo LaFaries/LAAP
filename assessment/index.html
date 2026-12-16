@@ -165,9 +165,12 @@ function recommend(a){
       if(plan!=='elite'&&(answers[5]||answers[6]))items.push('If you want direct support from Lex or Nova, compare Elite.');
       if(plan==='builder'&&(answers[3]||answers[4]))items.push('For direct access to Grace or Rex, compare Growth.');
       get('resultWhy').innerHTML=items.map(s=>'<li>'+s+'</li>').join('');
-      get('team').innerHTML=['Francis','Aria','Grace','Rex','Lex','Nova'].slice(0,count).map(n=>'<span><img alt="" src="https://lafariesmortimerllc.com/assets/video/agents/'+n.toLowerCase()+'.jpg">'+n+'</span>').join('');
+      get('team').innerHTML=['Francis','Aria','Grace','Rex','Lex','Nova'].slice(0,count).map(n=>'<span><img alt="" width="54" height="54" decoding="async" fetchpriority="low" src="/assets/video/agents/'+n.toLowerCase()+'.jpg">'+n+'</span>').join('');
       get('planButton').textContent='Get started with '+name+' — $'+price+'/month';
       get('planButton').href='/welcome-page/index.html?recommend='+plan+'#plan-'+plan;
+      const hint=document.createElement('link');
+      hint.rel='prefetch';hint.as='document';hint.href=get('planButton').href.split('#')[0];
+      document.head.appendChild(hint);
       get('resultTitle').tabIndex=-1;
       get('resultTitle').focus({preventScroll:true});
       get('result').scrollIntoView({block:'start'});
