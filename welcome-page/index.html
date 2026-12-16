@@ -5,8 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LAAP Suite™ | LaFaries Mortimer LLC</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <script src="https://www.paypal.com/sdk/js?client-id=AY1zOezHkK5ArsTzgRNft_NJvfB7rFW8kDQXmOLL5A8eLRvxBtJ75rc-Z81fRIwJEqgFMmCkfqMBb2Wv&vault=true&intent=subscription&components=buttons&currency=USD"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <script>
+    window.checkoutReady = new Promise(resolve => {
+      window.checkoutLoaded = () => resolve(Boolean(window.paypal?.Buttons));
+      window.checkoutFailed = () => resolve(false);
+    });
+  </script>
+  <script async onload="checkoutLoaded()" onerror="checkoutFailed()" src="https://www.paypal.com/sdk/js?client-id=AY1zOezHkK5ArsTzgRNft_NJvfB7rFW8kDQXmOLL5A8eLRvxBtJ75rc-Z81fRIwJEqgFMmCkfqMBb2Wv&vault=true&intent=subscription&components=buttons&currency=USD"></script>
   <style>
     :root {
       --midnight: #05070D;
@@ -699,7 +705,7 @@
 
   <div class="agents-grid">
     <article class="agent-full-card">
-      <video class="agent-intro-video" controls playsinline preload="metadata" poster="/assets/video/agents/francis.jpg"><source src="/assets/video/agents/francis.mp4" type="video/mp4"></video>
+      <video class="agent-intro-video" controls playsinline preload="none" loading="lazy" poster="/assets/video/agents/francis.jpg"><source src="/assets/video/agents/francis.mp4" type="video/mp4"></video>
       <div class="afc-avatar" style="background:linear-gradient(135deg,#4a90d9,#2c5f9e)">F</div>
       <div class="afc-tier-tag tier2-tag">Growth+</div>
       <div class="afc-name">Francis</div>
@@ -708,7 +714,7 @@
       <a href="https://lafariesai-7jesmycn.manus.space/agent/1" target="_blank" rel="noopener" class="afc-chat-link">Chat with Francis →</a>
     </article>
     <article class="agent-full-card">
-      <video class="agent-intro-video" controls playsinline preload="metadata" poster="/assets/video/agents/aria.jpg"><source src="/assets/video/agents/aria.mp4" type="video/mp4"></video>
+      <video class="agent-intro-video" controls playsinline preload="none" loading="lazy" poster="/assets/video/agents/aria.jpg"><source src="/assets/video/agents/aria.mp4" type="video/mp4"></video>
       <div class="afc-avatar" style="background:linear-gradient(135deg,#d4854a,#9e4f2c)">A</div>
       <div class="afc-tier-tag tier2-tag">Growth+</div>
       <div class="afc-name">Aria</div>
@@ -717,7 +723,7 @@
       <a href="https://lafariesai-7jesmycn.manus.space/agent/2" target="_blank" rel="noopener" class="afc-chat-link">Chat with Aria →</a>
     </article>
     <article class="agent-full-card">
-      <video class="agent-intro-video" controls playsinline preload="metadata" poster="/assets/video/agents/grace.jpg"><source src="/assets/video/agents/grace.mp4" type="video/mp4"></video>
+      <video class="agent-intro-video" controls playsinline preload="none" loading="lazy" poster="/assets/video/agents/grace.jpg"><source src="/assets/video/agents/grace.mp4" type="video/mp4"></video>
       <div class="afc-avatar" style="background:linear-gradient(135deg,#5a9e6f,#2c7a45)">G</div>
       <div class="afc-tier-tag tier2-tag">Growth+</div>
       <div class="afc-name">Grace</div>
@@ -726,7 +732,7 @@
       <a href="https://lafariesai-7jesmycn.manus.space/agent/3" target="_blank" rel="noopener" class="afc-chat-link">Chat with Grace →</a>
     </article>
     <article class="agent-full-card">
-      <video class="agent-intro-video" controls playsinline preload="metadata" poster="/assets/video/agents/rex.jpg"><source src="/assets/video/agents/rex.mp4" type="video/mp4"></video>
+      <video class="agent-intro-video" controls playsinline preload="none" loading="lazy" poster="/assets/video/agents/rex.jpg"><source src="/assets/video/agents/rex.mp4" type="video/mp4"></video>
       <div class="afc-avatar" style="background:linear-gradient(135deg,#9e6fd4,#5c2c9e)">R</div>
       <div class="afc-tier-tag tier2-tag">Growth+</div>
       <div class="afc-name">Rex</div>
@@ -735,7 +741,7 @@
       <a href="https://lafariesai-7jesmycn.manus.space/agent/4" target="_blank" rel="noopener" class="afc-chat-link">Chat with Rex →</a>
     </article>
     <article class="agent-full-card gold-full-card">
-      <video class="agent-intro-video" controls playsinline preload="metadata" poster="/assets/video/agents/lex.jpg"><source src="/assets/video/agents/lex.mp4" type="video/mp4"></video>
+      <video class="agent-intro-video" controls playsinline preload="none" loading="lazy" poster="/assets/video/agents/lex.jpg"><source src="/assets/video/agents/lex.mp4" type="video/mp4"></video>
       <div class="afc-avatar" style="background:linear-gradient(135deg,#C9A84C,#9a7230)">L</div>
       <div class="afc-tier-tag tier3-tag">Elite Only</div>
       <div class="afc-name">Lex</div>
@@ -744,7 +750,7 @@
       <a href="https://lafariesai-7jesmycn.manus.space/agent/5" target="_blank" rel="noopener" class="afc-chat-link">Chat with Lex →</a>
     </article>
     <article class="agent-full-card gold-full-card">
-      <video class="agent-intro-video" controls playsinline preload="metadata" poster="/assets/video/agents/nova.jpg"><source src="/assets/video/agents/nova.mp4" type="video/mp4"></video>
+      <video class="agent-intro-video" controls playsinline preload="none" loading="lazy" poster="/assets/video/agents/nova.jpg"><source src="/assets/video/agents/nova.mp4" type="video/mp4"></video>
       <div class="afc-avatar" style="background:linear-gradient(135deg,#d44a8a,#9e2c5c)">N</div>
       <div class="afc-tier-tag tier3-tag">Elite Only</div>
       <div class="afc-name">Nova</div>
@@ -877,7 +883,7 @@
     }
   }
   function initButton(containerId, planId, statusId, tier) {
-    paypal.Buttons({
+    return paypal.Buttons({
       style: { shape: 'pill', color: 'gold', layout: 'vertical', label: 'subscribe' },
       createSubscription: function(data, actions) {
         return actions.subscription.create({ plan_id: planId });
@@ -902,11 +908,25 @@
     const grid=section.querySelector('.pricing-grid');
     const chosen=Object.hasOwn(buttons,key)?document.getElementById('plan-'+key):null;
     const rendered=new Set();
-    function mount(plan){
+    async function mount(plan){
       if(rendered.has(plan))return;
-      if(!window.paypal){showStatus('status-'+plan,'error','Checkout unavailable. Refresh or contact support.');return}
       rendered.add(plan);
-      buttons[plan]();
+      const region=document.getElementById('paypal-'+plan);
+      const note=document.createElement('div');
+      note.setAttribute('role','status');
+      note.style.cssText='padding:12px;color:#e4c26c;text-align:center';
+      note.textContent='Loading secure PayPal checkout…';
+      region.before(note);
+      const timer=setTimeout(()=>{note.textContent='PayPal is taking longer than usual. You can review or compare plans while you wait.'},6000);
+      try{
+        if(!await window.checkoutReady)throw Error();
+        await buttons[plan]();
+      }catch{
+        showStatus('status-'+plan,'error','PayPal checkout could not load. Refresh this page or contact support.');
+      }finally{
+        clearTimeout(timer);
+        note.remove();
+      }
     }
     const all=()=>Object.keys(buttons).forEach(mount);
     if(!chosen){all();return}
@@ -935,7 +955,8 @@
       (focused?chosen:section).scrollIntoView({block:'start'});
     };
     mount(key);
-    requestAnimationFrame(()=>chosen.scrollIntoView({block:'start'}));
+    document.documentElement.style.scrollBehavior='auto';
+    chosen.scrollIntoView({block:'start',behavior:'instant'});
   })();
 </script>
 </body>
